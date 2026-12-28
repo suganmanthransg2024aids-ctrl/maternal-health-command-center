@@ -245,6 +245,44 @@ export function recordLoginAttempt(username, role, success) {
   sqliteRecordLogin(username, role, success);
 }
 
+// ── Webhook audit logs ─────────────────────────────────────────────────────
+const memWebhookLogs = [];
+
+export function addWebhookLog({ sheetName = '', action = 'unknown', uid = '', rchId = '', motherName = '', status = 200, error = '' }) {
+  const entry = {
+    sheet_name: String(sheetName || ''),
+    action: String(action || 'unknown'),
+    uid: String(uid || ''),
+    rch_id: String(rchId || ''),
+    mother_name: String(motherName || ''),
+    status: Number(status) || 200,
+    error: String(error || ''),
+    at: new Date().toISOString(),
+  };
+  memWebhookLogs.unshift(entry);
+  if (memWebhookLogs.length > 200) memWebhookLogs.length = 200;
+
+  if (usingPostgres && pool) {
+    pool.query(
+      `INSERT INTO webhook_logs (sheet_name, action, uid, rch_id, mother_name, status, error)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [entry.sheet_name, entry.action, entry.uid, entry.rch_id, entry.mother_name, entry.status, entry.error],
+    ).catch((e) => console.log(`[STORE] webhook_logs write failed: ${e.message}`));
+  }
+}
+
+export async function getWebhookLogs(limit = 50) {
+  const safeLimit = Math.max(1, Math.min(200, parseInt(limit, 10) || 50));
+  if (usingPostgres && pool) {
+    const q = await pool.query(
+      'SELECT id, sheet_name, action, uid, rch_id, mother_name, status, error, at FROM webhook_logs ORDER BY at DESC LIMIT $1',
+      [safeLimit],
+    );
+    return q.rows;
+  }
+  return memWebhookLogs.slice(0, safeLimit);
+}
+
 // ── Activity log + approval queue ──────────────────────────────────────────
 export async function addCallLog(r) {
   if (usingPostgres) {
@@ -435,6 +473,19 @@ CREATE TABLE IF NOT EXISTS login_history (
   success   INTEGER NOT NULL,
   at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS webhook_logs (
+  id          BIGSERIAL PRIMARY KEY,
+  sheet_name  TEXT,
+  action      TEXT NOT NULL,
+  uid         TEXT,
+  rch_id      TEXT,
+  mother_name TEXT,
+  status      INTEGER NOT NULL DEFAULT 200,
+  error       TEXT,
+  at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_webhook_logs_at ON webhook_logs(at DESC);
 `;
 
 async function loadMirrors() {

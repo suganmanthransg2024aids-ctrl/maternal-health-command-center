@@ -4,7 +4,7 @@ import multer from 'multer';
 import XLSX from 'xlsx';
 import { EXCEL_PATH, EXCEL_URL, AUTO_SYNC_INTERVAL, CLOUD_SYNC_INTERVAL } from '../config.js';
 import { cache, syncState, loadExcel, loadExcelAsync, downloadExcel, replaceFile, ensureFreshest, processWebhookUpdate } from '../excelLoader.js';
-import { setSettingValue } from '../store.js';
+import { setSettingValue, addWebhookLog, getWebhookLogs } from '../store.js';
 import { asyncRoute } from '../helpers.js';
 
 const router = Router();
@@ -142,28 +142,47 @@ router.get('/sync-status', (req, res) => {
 
 /** Webhook endpoint for Google Sheets Apps Script */
 router.post('/webhook/sheets', asyncRoute(async (req, res) => {
-  const { secret, sheetName, headers, rowData } = req.body;
+  const { secret, sheetName, headers, rowData } = req.body || {};
   
   // Use a simple environment variable for the webhook secret, or fallback to a default if not set
   const expectedSecret = process.env.WEBHOOK_SECRET || 'ccmc-secret-webhook-key-2024';
   if (secret !== expectedSecret) {
+    addWebhookLog({ sheetName, action: 'unauthorized', status: 401, error: 'Invalid webhook secret' });
     return res.status(401).json({ error: 'Unauthorized webhook request' });
   }
 
   if (!sheetName || !headers || !rowData || !Array.isArray(headers) || !Array.isArray(rowData)) {
+    addWebhookLog({ sheetName, action: 'invalid', status: 400, error: 'Invalid payload format' });
     return res.status(400).json({ error: 'Invalid payload format' });
   }
 
   try {
-    const newRecord = await processWebhookUpdate(sheetName, headers, rowData);
-    if (!newRecord) {
+    const result = await processWebhookUpdate(sheetName, headers, rowData);
+    if (!result || !result.record) {
+      addWebhookLog({ sheetName, action: 'invalid', status: 400, error: 'Failed to build record from payload' });
       return res.status(400).json({ error: 'Failed to build record from payload' });
     }
-    res.json({ success: true, uid: newRecord.uid, message: 'Record updated successfully via webhook' });
+    const { record: newRecord, action } = result;
+    addWebhookLog({
+      sheetName,
+      action,
+      uid: newRecord.uid,
+      rchId: newRecord.rch_id,
+      motherName: newRecord.mother_name,
+      status: 200,
+    });
+    res.json({ success: true, action, uid: newRecord.uid, message: `Record ${action === 'insert' ? 'inserted' : 'updated'} successfully via webhook` });
   } catch (e) {
     console.error(`[WEBHOOK] Error processing update:`, e);
+    addWebhookLog({ sheetName, action: 'error', status: 500, error: e.message });
     res.status(500).json({ error: 'Internal server error processing webhook' });
   }
+}));
+
+/** Inspect recent Google Sheets webhook activity (admin / debugging). */
+router.get('/webhook/logs', asyncRoute(async (req, res) => {
+  const logs = await getWebhookLogs(req.query.limit);
+  res.json({ count: logs.length, logs });
 }));
 
 export default router;

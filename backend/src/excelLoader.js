@@ -359,11 +359,19 @@ export async function executeParseAndStore() {
     throw new Error('Spreadsheet parsed to 0 records');
   }
 
-  const oldRecords = loadSheetSnapshot();
+  let oldRecords = null;
+  try {
+    oldRecords = loadSheetSnapshot();
+  } catch (e) {
+    console.warn(`[SYNC] Could not read SQLite snapshot for drop check: ${e.message}`);
+  }
   if (oldRecords && oldRecords.length > 0) {
     const dropThreshold = oldRecords.length * 0.5;
     if (records.length < dropThreshold) {
       throw new Error(`Suspicious row count drop (${oldRecords.length} -> ${records.length})`);
+    }
+    if (records.length < oldRecords.length) {
+      console.warn(`[SYNC] Record count decreased: ${oldRecords.length} -> ${records.length} (${oldRecords.length - records.length} fewer)`);
     }
   }
 
@@ -624,6 +632,10 @@ export async function ensureFreshest({ forceStore = false } = {}) {
       return;
     }
 
+    if (cur > 0 && meta && cur < meta.record_count) {
+      console.warn(`[SHEET-GUARD] Parsed count is below best-known: ${cur} vs ${meta.record_count} (${meta.record_count - cur} fewer)`);
+    }
+
     if (cur > 0 && (!meta || cur >= meta.record_count)) {
       await saveWorkbookBytes(fs.readFileSync(EXCEL_PATH), cur, 'download');
       syncState.usingStoredSheet = false;
@@ -690,7 +702,9 @@ export function startAutoSync() {
 
 /**
  * Directly insert or update a patient row pushed from a Google Sheets Webhook.
- * This completely bypasses downloading/parsing the 15MB file.
+ * Never uses row index 0 as a UID — matches by RCH ID first, then by exact
+ * (phc_key + normalized mother_name + cell_no/husband_name). Brand-new rows
+ * receive a collision-free UID so existing mothers are never overwritten.
  */
 export async function processWebhookUpdate(sheetName, headers, rowData) {
   // 1. Build the single record exactly how the normal parser does
@@ -698,28 +712,77 @@ export async function processWebhookUpdate(sheetName, headers, rowData) {
   if (!records || records.length === 0) return null;
   const newRecord = records[0];
 
-  // 2. Update the in-memory cache instantly
+  // 2. Match safely against the existing in-memory cache
   if (!cache.records) cache.records = [];
-  const existingIdx = cache.records.findIndex(r => r.uid === newRecord.uid);
+  const norm = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const incomingRch = String(newRecord.rch_id || '').trim();
+  const incomingName = norm(newRecord.mother_name);
+  const incomingCell = String(newRecord.cell_no || '').replace(/\D+/g, '');
+  const incomingHusband = norm(newRecord.husband_name);
+
+  let existingIdx = -1;
+  if (incomingRch && /^\d{10,13}$/.test(incomingRch)) {
+    // Prefer same PHC + RCH ID; fall back to any record with the same RCH ID.
+    existingIdx = cache.records.findIndex(
+      (r) => r.phc_key === newRecord.phc_key && String(r.rch_id || '').trim() === incomingRch,
+    );
+    if (existingIdx === -1) {
+      existingIdx = cache.records.findIndex(
+        (r) => String(r.rch_id || '').trim() === incomingRch,
+      );
+    }
+  } else if (incomingName) {
+    // Without a valid RCH ID, require same PHC + name AND matching phone/husband
+    // (or a unique same-PHC + name match) so adding a new mother never overwrites row 0.
+    const samePhcAndName = cache.records
+      .map((r, idx) => ({ r, idx }))
+      .filter(({ r }) => r.phc_key === newRecord.phc_key && norm(r.mother_name) === incomingName);
+    if (incomingCell) {
+      const hit = samePhcAndName.find(({ r }) => String(r.cell_no || '').replace(/\D+/g, '') === incomingCell);
+      if (hit) existingIdx = hit.idx;
+    }
+    if (existingIdx === -1 && incomingHusband) {
+      const hit = samePhcAndName.find(({ r }) => norm(r.husband_name) === incomingHusband);
+      if (hit) existingIdx = hit.idx;
+    }
+    if (existingIdx === -1 && samePhcAndName.length === 1 && !incomingCell && !incomingHusband) {
+      existingIdx = samePhcAndName[0].idx;
+    }
+  }
+
+  let action;
   if (existingIdx !== -1) {
+    // Preserve the existing UID so linked overrides/calls stay attached.
+    newRecord.uid = cache.records[existingIdx].uid;
     cache.records[existingIdx] = newRecord;
-    console.log(`[WEBHOOK] Updated existing record: ${newRecord.uid}`);
+    action = 'update';
+    console.log(`[WEBHOOK] Updated existing record: ${newRecord.uid} (${newRecord.mother_name})`);
   } else {
+    // Collision-free UID for webhook-inserted records (never `${phcKey}_0`).
+    const hash = crypto
+      .createHash('sha1')
+      .update(`${newRecord.phc_key}|${incomingRch}|${incomingName}|${incomingCell}|${Date.now()}|${Math.random()}`)
+      .digest('hex')
+      .slice(0, 10);
+    newRecord.uid = incomingRch
+      ? `${newRecord.phc_key}_wh_${hash}_${incomingRch}`
+      : `${newRecord.phc_key}_wh_${hash}`;
     cache.records.push(newRecord);
-    console.log(`[WEBHOOK] Inserted new record: ${newRecord.uid}`);
+    action = 'insert';
+    console.log(`[WEBHOOK] Inserted new record: ${newRecord.uid} (${newRecord.mother_name})`);
   }
 
   cache.ts = new Date().toISOString();
   syncState.lastSyncTime = cache.ts;
   syncState.syncCount += 1;
-  
+
   // 3. Save the new snapshot to Postgres so it survives a reboot
   if (usingPostgres) {
-    await saveParsedSnapshot(cache.records).catch(e => console.error("[STORE] Failed to save webhook snapshot", e));
+    await saveParsedSnapshot(cache.records).catch((e) => console.error('[STORE] Failed to save webhook snapshot', e));
   }
 
   // 4. Force merged records to recompute next time getData() is called
-  merged.baseTs = null; 
+  merged.baseTs = null;
 
-  return newRecord;
+  return { record: newRecord, action };
 }
