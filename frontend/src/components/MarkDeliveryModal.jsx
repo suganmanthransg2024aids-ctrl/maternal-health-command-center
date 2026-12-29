@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Dialog from './Dialog';
 import { X, Baby, HeartCrack, CheckCircle2, RotateCcw } from 'lucide-react';
 import { saveJson } from '../api';
+import { todayInIndia } from '../dates';
 
 const API = '/api';
 
@@ -17,7 +18,7 @@ const ABORTION_TYPES = ['Spontaneous', 'MTP', 'Missed', 'Incomplete', 'Other'];
  * due/AN lists.
  */
 export default function MarkDeliveryModal({ patient, onClose, onSaved }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIndia();
   const [tab,     setTab]     = useState(patient?.is_aborted ? 'abortion' : 'delivery');
   const [date,    setDate]    = useState(today);
   const [mode,    setMode]    = useState('NVD');
@@ -69,12 +70,10 @@ export default function MarkDeliveryModal({ patient, onClose, onSaved }) {
   const setType     = tab === 'delivery' ? setMode : setAbType;
 
   return (
-    <Dialog label="Pregnancy Outcome" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-      style={{ background: 'var(--ccmc-modal-backdrop)' }}
-      onClick={onClose}>
+    <Dialog form label="Pregnancy Outcome" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}>
       <div className="w-full max-w-md rounded-xl p-6"
-        style={{ background: 'var(--ccmc-panel)', border: `1px solid color-mix(in srgb, ${accent} 33%, transparent)` }}
-        onClick={e => e.stopPropagation()}>
+        style={{ background: 'var(--ccmc-panel)', border: `1px solid color-mix(in srgb, ${accent} 33%, transparent)` }}>
 
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">

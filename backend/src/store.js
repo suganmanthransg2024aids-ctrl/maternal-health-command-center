@@ -79,10 +79,14 @@ export function histFor(map, record) {
   return parts;
 }
 
-/** Override lookup: stable key first, full uid fallback, base-uid fallback. */
+/** Every key this mother's override may be saved under, current key first. */
+export function overrideKeys(record) {
+  return [...new Set([stableKey(record), record.uid, legacyBaseUid(record.uid)].filter(Boolean))];
+}
+
 export function overrideFor(map, record) {
-  const base = legacyBaseUid(record.uid);
-  return map[stableKey(record)] || map[record.uid] || (base ? map[base] : undefined);
+  const key = overrideKeys(record).find((k) => map[k]);
+  return key && map[key];
 }
 
 // ── In-memory mirrors (Postgres mode) ──────────────────────────────────────
@@ -148,7 +152,18 @@ async function inTransaction(work) {
 
 const HISTORY_INSERT = 'INSERT INTO edit_history (mother_key, action, data, changed_by) VALUES ($1, $2, $3, $4)';
 
-export async function putOverride(key, entry, changedBy = '') {
+async function removeRows(client, keys, removedBy) {
+  let removed = 0;
+  for (const key of keys) {
+    const r = await client.query('DELETE FROM patient_overrides WHERE mother_key = $1 RETURNING data', [key]);
+    if (r.rowCount) await client.query(HISTORY_INSERT, [key, 'removed', r.rows[0].data, removedBy]);
+    removed += r.rowCount;
+  }
+  return removed > 0;
+}
+
+/** Saves an override and, in the same step, retires copies under older keys. */
+export async function putOverride(key, entry, changedBy = '', olderKeys = []) {
   if (usingPostgres) {
     await inTransaction(async (client) => {
       await client.query(
@@ -157,26 +172,21 @@ export async function putOverride(key, entry, changedBy = '') {
         [key, entry],
       );
       await client.query(HISTORY_INSERT, [key, 'saved', entry, changedBy]);
+      await removeRows(client, olderKeys, changedBy);
     });
     mem.overrides[key] = entry;
+    for (const old of olderKeys) delete mem.overrides[old];
   } else {
-    putOverrideRow(key, entry);
+    putOverrideRow(key, entry, changedBy, olderKeys);
   }
   overridesVer += 1;
 }
 
 export async function removeOverride(removedBy, ...keys) {
-  let removed = false;
+  let removed;
   if (usingPostgres) {
-    for (const key of keys) {
-      const found = await inTransaction(async (client) => {
-        const r = await client.query('DELETE FROM patient_overrides WHERE mother_key = $1 RETURNING data', [key]);
-        if (r.rowCount) await client.query(HISTORY_INSERT, [key, 'removed', r.rows[0].data, removedBy]);
-        return r.rowCount > 0;
-      });
-      if (found) removed = true;
-      delete mem.overrides[key];
-    }
+    removed = await inTransaction((client) => removeRows(client, keys, removedBy));
+    for (const key of keys) delete mem.overrides[key];
   } else {
     removed = removeOverrideRows(keys, removedBy);
   }

@@ -108,12 +108,10 @@ export default function EditPatientModal({ patient, onClose, onSaved }) {
     || patient.is_aborted;
 
   return (
-    <Dialog label="Edit Patient Details" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-      style={{ background: 'var(--ccmc-modal-backdrop)' }}
-      onClick={onClose}>
+    <Dialog form label="Edit Patient Details" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}>
       <div className="w-full max-w-2xl rounded-xl flex flex-col"
-        style={{ background: 'var(--ccmc-panel)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', maxHeight: '90vh' }}
-        onClick={e => e.stopPropagation()}>
+        style={{ background: 'var(--ccmc-panel)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', maxHeight: '90vh' }}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-3 flex-shrink-0">

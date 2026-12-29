@@ -304,16 +304,19 @@ export function saveOverridesMap(map) {
 }
 
 /** Upsert one override row + append to the edit_history audit. */
-export function putOverrideRow(key, entry) {
+export function putOverrideRow(key, entry, changedBy = '', olderKeys = []) {
   const conn = getDb();
   const now = new Date().toISOString();
   const json = JSON.stringify(entry);
-  conn.prepare(
-    'INSERT OR REPLACE INTO patient_overrides (uid, data, updated_by, updated_at) VALUES (?,?,?,?)'
-  ).run(key, json, entry.updated_by || '', entry.updated_at || now);
-  conn.prepare(
-    'INSERT INTO edit_history (uid, action, data, updated_by, recorded_at) VALUES (?,?,?,?,?)'
-  ).run(key, 'saved', json, entry.updated_by || '', now);
+  conn.transaction(() => {
+    conn.prepare(
+      'INSERT OR REPLACE INTO patient_overrides (uid, data, updated_by, updated_at) VALUES (?,?,?,?)'
+    ).run(key, json, changedBy, entry.updated_at || now);
+    conn.prepare(
+      'INSERT INTO edit_history (uid, action, data, updated_by, recorded_at) VALUES (?,?,?,?,?)'
+    ).run(key, 'saved', json, changedBy, now);
+    removeOverrideRows(olderKeys, changedBy);
+  })();
 }
 
 /** Delete override rows (audited); returns true if anything was removed. */
@@ -321,15 +324,17 @@ export function removeOverrideRows(keys, removedBy = '') {
   const conn = getDb();
   const now = new Date().toISOString();
   let removed = false;
-  for (const key of keys) {
-    const row = conn.prepare('SELECT data FROM patient_overrides WHERE uid=?').get(key);
-    if (!row) continue;
-    conn.prepare('DELETE FROM patient_overrides WHERE uid=?').run(key);
-    conn.prepare(
-      'INSERT INTO edit_history (uid, action, data, updated_by, recorded_at) VALUES (?,?,?,?,?)'
-    ).run(key, 'removed', row.data, removedBy, now);
-    removed = true;
-  }
+  conn.transaction(() => {
+    for (const key of keys) {
+      const row = conn.prepare('SELECT data FROM patient_overrides WHERE uid=?').get(key);
+      if (!row) continue;
+      conn.prepare('DELETE FROM patient_overrides WHERE uid=?').run(key);
+      conn.prepare(
+        'INSERT INTO edit_history (uid, action, data, updated_by, recorded_at) VALUES (?,?,?,?,?)'
+      ).run(key, 'removed', row.data, removedBy, now);
+      removed = true;
+    }
+  })();
   return removed;
 }
 

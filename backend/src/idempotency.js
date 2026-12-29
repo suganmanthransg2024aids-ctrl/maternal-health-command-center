@@ -30,6 +30,8 @@ export function runOnce(req, res, next) {
     settle(ok ? { status: res.statusCode, body } : null);
     return json(body);
   };
-  res.on('close', () => { if (!res.writableEnded) { seen.delete(key); settle(null); } });
+  // A reply that is not JSON has nothing to repeat. A dropped connection does not
+  // settle here: the save may still finish, and a retry should wait for its result.
+  res.on('finish', () => settle(null));
   next();
 }

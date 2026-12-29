@@ -58,6 +58,18 @@ router.post('/upload-excel', requireOfficer, upload.single('file'), asyncRoute(a
     return res.status(400).json({ error: 'Only Excel files (.xlsx / .xls) are accepted' });
   }
 
+  if (syncState.syncing) {
+    return res.status(409).json({ error: 'The spreadsheet is being updated. Try again in a minute.' });
+  }
+  syncState.syncing = true;
+  try {
+    await replaceWorkbook(req, res);
+  } finally {
+    syncState.syncing = false;
+  }
+}));
+
+async function replaceWorkbook(req, res) {
   const tmp = `${EXCEL_PATH}.upload_tmp`;
   let sheetCount = 0;
   try {
@@ -82,7 +94,6 @@ router.post('/upload-excel', requireOfficer, upload.single('file'), asyncRoute(a
     return res.status(500).json({ error: `Upload failed: ${e.message}` });
   }
 
-  syncState.syncing = true;
   try {
     await loadExcelAsync();
     await ensureFreshest({ forceStore: true });
@@ -90,10 +101,7 @@ router.post('/upload-excel', requireOfficer, upload.single('file'), asyncRoute(a
     syncState.syncCount += 1;
     syncState.lastMtime = fs.existsSync(EXCEL_PATH) ? fs.statSync(EXCEL_PATH).mtimeMs : null;
   } catch (e) {
-    syncState.syncing = false;
     return res.status(500).json({ error: `Sync failed: ${e.message}` });
-  } finally {
-    syncState.syncing = false;
   }
 
   const records = cache.records ? cache.records.length : 0;
@@ -102,9 +110,9 @@ router.post('/upload-excel', requireOfficer, upload.single('file'), asyncRoute(a
     records,
     sheets: sheetCount,
     ts: cache.ts,
-    message: `Data updated — ${records.toLocaleString()} mother records loaded from ${sheetCount} PHC sheets`,
+    message: `Data updated — ${records.toLocaleString()} mother records loaded from ${sheetCount} PHC sheets.${EXCEL_URL && syncState.autoEnabled ? ' The Google Sheet replaces this file at the next automatic update.' : ''}`,
   });
-}));
+}
 
 /** Switch between automatic (every 60s) and manual-only spreadsheet sync.
  *  Admin only. The choice is stored in the DB so it survives restarts. */

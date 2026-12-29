@@ -4,6 +4,7 @@ import Dialog from './Dialog';
 import { X, Search, Download, FileText } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch } from '../api';
+import { todayInIndia } from '../dates';
 import { csvCell, escapeHtml, escapeRecord } from '../exportUtils';
 
 const API = '/api';
@@ -136,7 +137,7 @@ export default function DrillDownModal({ metric, title, onClose, openPatient }) 
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
     a.href = url;
-    a.download = `${title.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${title.replace(/\s+/g, '_')}_${todayInIndia()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

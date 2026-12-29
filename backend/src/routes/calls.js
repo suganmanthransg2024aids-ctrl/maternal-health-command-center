@@ -5,9 +5,17 @@ import {
 } from '../store.js';
 import { filterByRole, findPatientFor, pageOf, groupBy, asyncRoute } from '../helpers.js';
 import { DEO_PERFORMANCE, deoCallsFor } from '../constants.js';
+import { oneAtATime } from '../motherQueue.js';
+import { parseDate } from '../parseUtils.js';
 import { timeStr, todayDate, todayStr as istToday } from '../clock.js';
 
 const router = Router();
+
+const CALL_STATUSES = new Set([
+  'Connected', 'No Response', 'Wrong Number', 'Switched Off', 'Busy',
+  'Call Back Later', 'Follow-Up Required', 'Escalated', 'Resolved',
+]);
+const VISIT_STATUSES = new Set(['Completed', 'Pending', 'Scheduled', 'Missed', 'Overdue']);
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -58,15 +66,17 @@ router.get('/calls', (req, res) => {
   res.json({ ...position, records: rows, status_counts: statusCounts });
 });
 
-router.post('/calls/:uid', asyncRoute(async (req, res) => {
+router.post('/calls/:uid', oneAtATime(async (req, res) => {
   const rec = findPatientFor(req.user, req.params.uid);
   if (!rec) return res.status(404).json({ error: 'Patient not found' });
   const body = req.body || {};
+  const status = body.status || 'Connected';
+  if (!CALL_STATUSES.has(status)) return res.status(400).json({ error: 'Unknown call status' });
   const now = new Date();
   const entry = {
-    date: body.date || istToday(),
-    time: body.time || timeStr(),
-    status: body.status || 'Connected',
+    date: istToday(), // always the server's clock: call dates feed team performance
+    time: timeStr(),
+    status,
     caller_name: req.user.name,
     remarks: body.remarks || '',
     outcome: body.outcome || '',
@@ -129,14 +139,21 @@ router.get('/followups', (req, res) => {
   res.json({ ...position, records: rows, status_counts: statusCounts });
 });
 
-router.post('/followups/:uid', asyncRoute(async (req, res) => {
+router.post('/followups/:uid', oneAtATime(async (req, res) => {
   const rec = findPatientFor(req.user, req.params.uid);
   if (!rec) return res.status(404).json({ error: 'Patient not found' });
   const body = req.body || {};
+  const status = body.status || 'Completed';
+  if (!VISIT_STATUSES.has(status)) return res.status(400).json({ error: 'Unknown visit status' });
+  const visitDate = parseDate(body.visit_date || istToday());
+  if (!visitDate) return res.status(400).json({ error: 'Visit date is not a valid date' });
+  if (visitDate > todayDate() && status === 'Completed') {
+    return res.status(400).json({ error: 'A completed visit cannot be in the future' });
+  }
   const now = new Date();
   const entry = {
     visit_date: body.visit_date || istToday(),
-    status: body.status || 'Completed',
+    status,
     remarks: body.remarks || '',
     escalation_status: body.escalation_status || '',
     next_visit_date: body.next_visit_date || '',

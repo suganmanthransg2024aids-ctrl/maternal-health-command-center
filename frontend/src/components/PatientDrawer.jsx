@@ -104,7 +104,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
       />
 
       {/* Drawer panel */}
-      <Dialog label="Patient Profile" onClose={onClose}
+      <Dialog form={showLogCall} label="Patient Profile" onClose={onClose}
         className="fixed right-0 top-0 bottom-0 z-50 flex flex-col overflow-hidden"
         style={{
           width: 'min(580px, 100vw)',

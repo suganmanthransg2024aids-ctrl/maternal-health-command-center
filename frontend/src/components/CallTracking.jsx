@@ -321,7 +321,7 @@ export default function CallTracking({ user, refreshTrigger }) {
 
       {/* Call modal */}
       {callModal && (
-        <Dialog label="Log Call" onClose={() => setCallModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog form label="Log Call" onClose={() => setCallModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)' }}>
           <div className="w-full max-w-lg rounded-xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>

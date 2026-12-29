@@ -25,7 +25,7 @@ export async function verifyPassword(password, stored) {
   const [, salt, key] = (usable ? stored : await dummyHash).split('$');
   const expected = Buffer.from(key, 'base64');
   const actual = await scrypt(String(password), Buffer.from(salt, 'base64'), KEY_LENGTH, SCRYPT);
-  return crypto.timingSafeEqual(actual, expected) && usable;
+  return expected.length === KEY_LENGTH && crypto.timingSafeEqual(actual, expected) && usable;
 }
 
 export function safeEqual(a, b) {

@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import { getData } from '../excelLoader.js';
 import { EDITABLE_FIELDS } from '../overrides.js';
-import {
-  getOverridesMap, putOverride, removeOverride, stableKey,
-} from '../store.js';
+import { getOverridesMap, overrideFor, overrideKeys, putOverride, removeOverride } from '../store.js';
+import { oneAtATime } from '../motherQueue.js';
 import { parseDate } from '../parseUtils.js';
 import { todayDate, todayStr } from '../clock.js';
 import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
@@ -17,9 +16,9 @@ const nowIso = () => new Date().toISOString();
  * uid fallback) and persist it back under the stable RCH-based key, retiring
  * any legacy-uid entry so state never splits across two keys.
  */
-function entryFor(rec, uid) {
+function entryFor(rec) {
   const ov = getOverridesMap();
-  return { ...(ov[stableKey(rec)] || ov[uid] || {}) };
+  return { ...overrideFor(ov, rec) };
 }
 
 const TWO_YEARS_MS = 2 * 366 * 86400000;
@@ -40,26 +39,9 @@ function fieldProblem(fields) {
   return '';
 }
 
-// Changes to one mother run one after another, so two people saving at the
-// same moment both keep their fields.
-const queues = new Map();
-function oneAtATime(handler) {
-  return asyncRoute(async (req, res) => {
-    const rec = findPatientFor(req.user, req.params.uid);
-    if (!rec) return res.status(404).json({ error: 'Patient not found' });
-    const key = stableKey(rec);
-    const run = (queues.get(key) || Promise.resolve()).then(() => handler(req, res));
-    const settled = run.catch(() => {});
-    queues.set(key, settled);
-    settled.then(() => { if (queues.get(key) === settled) queues.delete(key); });
-    return run;
-  });
-}
-
-async function saveEntry(user, rec, uid, entry) {
-  const key = stableKey(rec);
-  await putOverride(key, entry, user.username);
-  if (key !== uid) await removeOverride('', uid);
+async function saveEntry(user, rec, entry) {
+  const [key, ...olderKeys] = overrideKeys(rec);
+  await putOverride(key, entry, user.username, olderKeys);
 }
 
 /** Edit patient details (EDD, Hb, BP, phone…). Stored as an override merged over sheet data. */
@@ -92,11 +74,11 @@ router.patch('/patients/:uid', oneAtATime(async (req, res) => {
   if (problem) return res.status(400).json({ error: problem });
 
   const rec = findPatientFor(req.user, uid);
-  const entry = entryFor(rec, uid);
+  const entry = entryFor(rec);
   entry.fields = { ...(entry.fields || {}), ...clean };
   entry.updated_by = updatedBy || entry.updated_by || '';
   entry.updated_at = nowIso();
-  await saveEntry(req.user, rec, uid, entry);
+  await saveEntry(req.user, rec, entry);
 
   console.log(`[EDIT] ${updatedBy || '?'} updated ${uid}: ${Object.keys(clean).join(', ')}`);
   res.json({ success: true, rejected, patient: findPatientFor(req.user, uid) });
@@ -113,7 +95,7 @@ router.post('/patients/:uid/delivery', oneAtATime(async (req, res) => {
   const markedBy = req.user.username;
 
   const rec = findPatientFor(req.user, uid);
-  const entry = entryFor(rec, uid);
+  const entry = entryFor(rec);
 
   if (delivered) {
     const dateStr = String(b.delivery_date || '').trim();
@@ -139,7 +121,7 @@ router.post('/patients/:uid/delivery', oneAtATime(async (req, res) => {
     entry.delivery = { delivered: false, marked_by: markedBy, marked_at: nowIso() };
   }
 
-  await saveEntry(req.user, rec, uid, entry);
+  await saveEntry(req.user, rec, entry);
 
   console.log(`[DELIVERY] ${markedBy || '?'} marked ${uid} delivered=${delivered}`);
   res.json({ success: true, patient: findPatientFor(req.user, uid) });
@@ -156,7 +138,7 @@ router.post('/patients/:uid/abortion', oneAtATime(async (req, res) => {
   const markedBy = req.user.username;
 
   const rec = findPatientFor(req.user, uid);
-  const entry = entryFor(rec, uid);
+  const entry = entryFor(rec);
 
   if (aborted) {
     const dateStr = String(b.abortion_date || '').trim();
@@ -181,12 +163,12 @@ router.post('/patients/:uid/abortion', oneAtATime(async (req, res) => {
   } else {
     delete entry.abortion;
     if (Object.keys(entry).length === 0) {
-      await removeOverride(req.user.username, stableKey(rec), uid);
+      await removeOverride(req.user.username, ...overrideKeys(rec));
       return res.json({ success: true, patient: findPatientFor(req.user, uid) });
     }
   }
 
-  await saveEntry(req.user, rec, uid, entry);
+  await saveEntry(req.user, rec, entry);
 
   console.log(`[ABORTION] ${markedBy || '?'} marked ${uid} aborted=${aborted}`);
   res.json({ success: true, patient: findPatientFor(req.user, uid) });

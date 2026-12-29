@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch, saveJson } from '../api';
+import { todayInIndia } from '../dates';
 import SaveError from './SaveError';
 import MarkDeliveryModal from './MarkDeliveryModal';
 import EditPatientModal  from './EditPatientModal';
@@ -241,7 +242,7 @@ function PatientProfile({ uid, onBack, user }) {
           <div className="flex items-center justify-between px-4 py-3 border-b"
             style={{ borderColor: 'var(--ccmc-border)' }}>
             <span className="text-xs font-semibold text-white">Follow-Up History ({p.followup_history?.length || 0})</span>
-            <button onClick={() => { setSaveError(''); setFuForm({ status: 'Completed', visit_date: new Date().toISOString().slice(0,10), remarks: '', next_visit_date: '' }); }}
+            <button onClick={() => { setSaveError(''); setFuForm({ status: 'Completed', visit_date: todayInIndia(), remarks: '', next_visit_date: '' }); }}
               className="text-xs font-semibold px-2 py-0.5 rounded"
               style={{ background: 'var(--ccmc-pill-success-bg)', color: 'var(--ccmc-pill-success-text)' }}>
               + Log Visit
@@ -265,7 +266,7 @@ function PatientProfile({ uid, onBack, user }) {
 
       {/* Call form modal */}
       {callForm && (
-        <Dialog label="Log Call" onClose={() => setCallForm(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog form label="Log Call" onClose={() => setCallForm(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)' }}>
           <div className="w-full max-w-md rounded-xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
@@ -314,7 +315,7 @@ function PatientProfile({ uid, onBack, user }) {
 
       {/* Follow-up form modal */}
       {fuForm && (
-        <Dialog label="Log Follow-Up" onClose={() => setFuForm(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog form label="Log Follow-Up" onClose={() => setFuForm(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)' }}>
           <div className="w-full max-w-md rounded-xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>

@@ -51,7 +51,7 @@ import { runOnce } from './src/idempotency.js';
 const app = express();
 
 // Number of proxies in front of the app, so limits and logs see the real visitor.
-app.set('trust proxy', parseInt(process.env.TRUST_PROXY || (process.env.RENDER ? '1' : '0'), 10));
+app.set('trust proxy', parseInt(process.env.TRUST_PROXY, 10) || (process.env.RENDER ? 1 : 0));
 
 app.use(helmet({
   contentSecurityPolicy: {

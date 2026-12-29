@@ -114,3 +114,12 @@ test('delivery stages add up to every mother with a due date', async () => {
   assert.deepEqual([stage.total, stage.mothers[0].mother_name], [1, 'Testmother Bravo']);
   assert.equal((await request('GET', '/deliveries?stage=toString', { cookie })).status, 400);
 });
+
+test('call times come from the server and unknown statuses are refused', async () => {
+  const { uid } = await find('Hotel');
+  const r = await post(`/calls/${uid}`, { status: 'Connected', date: '2020-01-01', time: '00:00' });
+  assert.equal(r.body.entry.date, dmy(0).split('-').reverse().join('-'));
+  assert.equal((await post(`/calls/${uid}`, { status: 'Invented' })).status, 400);
+  assert.equal((await post(`/followups/${uid}`, { visit_date: '2099-01-01' })).status, 400);
+  assert.equal((await post(`/followups/${uid}`, { visit_date: '2099-01-01', status: 'Scheduled' })).status, 200);
+});

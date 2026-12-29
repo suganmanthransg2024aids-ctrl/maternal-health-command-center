@@ -3,11 +3,19 @@ import { useEffect, useRef } from 'react';
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]';
 const openDialogs = [];
 
-/** Modal container: takes focus, keeps Tab inside, closes on Escape, then gives focus back. */
-export default function Dialog({ label, onClose, children, ...rest }) {
+/**
+ * Modal container: takes focus, keeps Tab inside, closes on Escape, then gives
+ * focus back. With `form`, Escape asks first once something has been typed.
+ */
+export default function Dialog({ label, onClose, form = false, children, ...rest }) {
+  const typed = useRef(false);
   const ref = useRef(null);
   const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
+  useEffect(() => {
+    close.current = () => {
+      if (!form || !typed.current || window.confirm('Close without saving what you entered?')) onClose();
+    };
+  });
 
   useEffect(() => {
     const node = ref.current;
@@ -38,7 +46,8 @@ export default function Dialog({ label, onClose, children, ...rest }) {
   }, []);
 
   return (
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} {...rest}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+      onInput={() => { typed.current = true; }} {...rest}>
       {children}
     </div>
   );

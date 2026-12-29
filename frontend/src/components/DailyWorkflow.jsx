@@ -88,7 +88,7 @@ function LogCallModal({ mother, onClose, onSaved }) {
         style={{ background: 'var(--ccmc-surface)' }}
         onClick={onClose} />
 
-      <Dialog label="Log Call" onClose={onClose} className="fixed z-[70] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(420px,95vw)] rounded-xl overflow-hidden"
+      <Dialog form label="Log Call" onClose={onClose} className="fixed z-[70] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(420px,95vw)] rounded-xl overflow-hidden"
         style={{ background: panel, border: `1px solid ${bdr}` }}>
 
         {/* Header */}

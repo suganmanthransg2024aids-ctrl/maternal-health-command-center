@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import Dialog from './Dialog';
 import { Phone, RefreshCw, ChevronDown, ChevronUp, X, AlertTriangle, Calendar, BarChart2 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { todayInIndia } from '../dates';
 import { useTheme } from '../theme';
 
 const API = '/api';
@@ -239,7 +240,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
   const { theme } = useTheme();
   const bright = theme === 'bright';
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIndia();
   const [tab,      setTab]      = useState('daily');   // 'daily' | 'weekly'
   const [data,     setData]     = useState([]);
   const [weekly,   setWeekly]   = useState({ hrts: [], week_start: '', week_end: '' });

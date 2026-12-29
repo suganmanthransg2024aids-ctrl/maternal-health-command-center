@@ -198,9 +198,9 @@ function PHCCard({ p, expanded, onToggle, openPatient }) {
               <div className="flex gap-1.5 flex-wrap">
                 {[
                   { id: 'all',     label: 'All' },
-                  { id: 'overdue', label: '⚠ Overdue' },
-                  { id: 'due7',    label: '🔔 Due ≤7d' },
-                  { id: 'nophone', label: '📵 No Phone' },
+                  { id: 'overdue', label: 'Overdue' },
+                  { id: 'due7',    label: 'Due ≤7d' },
+                  { id: 'nophone', label: 'No Phone' },
                 ].map(t => (
                   <button key={t.id} onClick={() => setMotherTab(t.id)}
                     className="px-2 py-0.5 rounded text-xs font-semibold"

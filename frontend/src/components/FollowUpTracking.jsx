@@ -3,6 +3,7 @@ import Dialog from './Dialog';
 import { CalendarCheck, X } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch, saveJson } from '../api';
+import { todayInIndia } from '../dates';
 import SaveError from './SaveError';
 
 const API = '/api';
@@ -188,7 +189,7 @@ export default function FollowUpTracking({ user, refreshTrigger }) {
                           uid:              r.uid,
                           mother_name:      r.mother_name,
                           status:           'Completed',
-                          visit_date:       new Date().toISOString().slice(0,10),
+                          visit_date:       todayInIndia(),
                           remarks:          '',
                           escalation_status:'',
                           next_visit_date:  '',
@@ -209,7 +210,7 @@ export default function FollowUpTracking({ user, refreshTrigger }) {
 
       {/* Follow-up modal */}
       {fuModal && (
-        <Dialog label="Log Follow-Up Visit" onClose={() => setFuModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog form label="Log Follow-Up Visit" onClose={() => setFuModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)' }}>
           <div className="w-full max-w-lg rounded-xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>

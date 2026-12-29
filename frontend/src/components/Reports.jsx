@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { FileText, Download, Printer, BarChart2, Phone, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../api';
+import { todayInIndia } from '../dates';
 import { csvCell, escapeRecord } from '../exportUtils';
 import SaveError from './SaveError';
 
@@ -36,7 +37,7 @@ export default function Reports({ user, refreshTrigger }) {
 
   const exportPHCReport = async () => {
     const headers = ['phc_display','hrt_code','hrt_name','total','critical','very_high','high','moderate','low','delivered','due_soon','no_phone','risk_pct'];
-    exportCSV(`CCMC_PHC_Report_${new Date().toISOString().slice(0,10)}.csv`, phcData, headers);
+    exportCSV(`CCMC_PHC_Report_${todayInIndia()}.csv`, phcData, headers);
   };
 
   const fetchAllPatients = async () => {
@@ -53,13 +54,13 @@ export default function Reports({ user, refreshTrigger }) {
   const exportPatientsCSV = async () => {
     const patients = await fetchAllPatients();
     const headers = ['mother_name','phc_display','hrt_code','hrt_name','cell_no','rch_id','edd','days_to_edd','risk_category','risk_score','high_risk_raw','bp','hb','blood_group','gravida','last_visit_date','next_visit_date','birth_plan','referral','delivery_info'];
-    exportCSV(`CCMC_Patients_${new Date().toISOString().slice(0,10)}.csv`, patients, headers);
+    exportCSV(`CCMC_Patients_${todayInIndia()}.csv`, patients, headers);
   };
 
   const exportDueSoonCSV = async () => {
     const due = (await fetchAllPatients()).filter(p => !p.is_delivered && !p.is_aborted && p.days_to_edd !== null && p.days_to_edd >= 0 && p.days_to_edd <= 7);
     const headers = ['mother_name','phc_display','hrt_name','cell_no','rch_id','high_risk_raw','edd','days_to_edd','bp','hb'];
-    exportCSV(`CCMC_DueSoon_${new Date().toISOString().slice(0,10)}.csv`, due, headers);
+    exportCSV(`CCMC_DueSoon_${todayInIndia()}.csv`, due, headers);
   };
 
   const exportValidationCSV = () => {
@@ -71,7 +72,7 @@ export default function Reports({ user, refreshTrigger }) {
       ...(validation.duplicate_phone_records || []).map(r => ({ ...r, issue: 'Duplicate Phone' })),
       ...(validation.duplicate_rch_records || []).map(r => ({ ...r, issue: 'Duplicate RCH ID' })),
     ];
-    exportCSV(`CCMC_DataIssues_${new Date().toISOString().slice(0,10)}.csv`, all, ['issue','mother_name','phc_display','hrt_name','cell_no','rch_id']);
+    exportCSV(`CCMC_DataIssues_${todayInIndia()}.csv`, all, ['issue','mother_name','phc_display','hrt_name','cell_no','rch_id']);
   };
 
   const handlePrint = () => window.print();
@@ -86,7 +87,7 @@ export default function Reports({ user, refreshTrigger }) {
     const headers = ['hrt_code','hrt_name','phcs','total_mothers','calls_attempted','calls_connected',
       'no_response','switched_off','wrong_number','call_back_later','followup_required',
       'resolved','calls_pending','followups_due','deo_calls','last_call_date','last_call_time'];
-    exportCSV(`CCMC_HRT_CallPerformance_${new Date().toISOString().slice(0,10)}.csv`, rows, headers);
+    exportCSV(`CCMC_HRT_CallPerformance_${todayInIndia()}.csv`, rows, headers);
   };
 
   const exportHRTCallPDF = async () => {
@@ -159,7 +160,7 @@ export default function Reports({ user, refreshTrigger }) {
     const riskPts = (await fetchAllPatients()).filter(p => p.high_risk_raw && p.high_risk_raw.trim());
     const headers = ['mother_name','phc_display','hrt_code','hrt_name','cell_no','rch_id',
       'edd','days_to_edd','risk_score','high_risk_raw','bp','hb','blood_group','gravida'];
-    exportCSV(`CCMC_RiskFactors_${new Date().toISOString().slice(0,10)}.csv`, riskPts, headers);
+    exportCSV(`CCMC_RiskFactors_${todayInIndia()}.csv`, riskPts, headers);
   };
 
   const exportRiskFactorsPDF = async () => {

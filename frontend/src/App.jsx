@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AlertTriangle, Zap, Phone, X } from 'lucide-react';
 import { useTheme } from './theme';
-import { addressOf, readAddress } from './navigation';
+import { addressOf, canOpen, readAddress } from './navigation';
 import { apiFetch, LOAD_FAILED, SESSION_ENDED } from './api';
 import LoginPage            from './components/LoginPage';
 import Sidebar              from './components/Sidebar';
@@ -90,7 +90,7 @@ export default function App() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [restoring,  setRestoring]  = useState(true);
   const [address, setAddress] = useState(readAddress);
-  const activePage = address.page;
+  const activePage = canOpen(address.page, user) ? address.page : 'overview';
   const fullPageUid = address.uid;
   const [stats,      setStats]      = useState(null);
   const [lastSync,   setLastSync]   = useState(null);
