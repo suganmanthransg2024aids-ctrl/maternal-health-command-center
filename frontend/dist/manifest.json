@@ -1,7 +1,7 @@
 {
   "name": "CCMC Maternal Health Tracker",
   "short_name": "CCMC Health",
-  "description": "Coimbatore City Municipal Corporation - High Risk Mother Tracker",
+  "description": "Coimbatore City Municipal Corporation - Maternal Health Tracker",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF9F5",

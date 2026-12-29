@@ -128,7 +128,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 });
 
 async function main() {
-  console.log('HIGH RISK MOTHER TRACKER - CCMC Backend');
+  console.log('CCMC MATERNAL HEALTH TRACKER - Backend');
 
   // Durable HRT-update store must be ready before we accept requests.
   await initStore();

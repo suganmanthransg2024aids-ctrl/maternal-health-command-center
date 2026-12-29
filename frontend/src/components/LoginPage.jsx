@@ -67,17 +67,17 @@ export default function LoginPage({ onLogin }) {
         <Logo src="/images/tn-gov.png" name="Government of Tamil Nadu" detail="National Health Mission" />
       </header>
 
-      <div className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-10 py-10 lg:py-16 grid lg:grid-cols-2 gap-10 lg:gap-20 items-center">
+      <div className="flex-1 w-full max-w-[78rem] mx-auto px-5 sm:px-10 py-10 grid lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_28rem] gap-10 lg:gap-16 xl:gap-24 items-center">
         <div>
-          <h1 className="text-[2rem] sm:text-[2.75rem] leading-[1.12] font-semibold"
+          <h1 className="text-[2rem] sm:text-[2.75rem] xl:text-[3.25rem] leading-[1.1] font-semibold"
             style={{ fontFamily: 'var(--font-serif)', letterSpacing: '-0.015em' }}>
-            High Risk Mother Tracker
+            Maternal Health Tracker
           </h1>
-          <p className="mt-4 text-base max-w-md" style={{ color: 'var(--ccmc-text-sec)' }}>
-            Follow every high-risk pregnancy across the city&rsquo;s health centres, from registration to postnatal care.
+          <p className="mt-4 text-base xl:text-lg max-w-xl" style={{ color: 'var(--ccmc-text-sec)' }}>
+            Follow every mother across the city&rsquo;s health centres, from registration to postnatal care.
           </p>
           <img src="/images/mother-baby.webp" alt="A smiling mother holding her sleeping baby" width="600" height="400"
-            className="hidden lg:block mt-8 w-full max-w-md h-auto rounded-xl" />
+            className="hidden lg:block mt-8 w-full h-auto max-h-[52vh] object-cover rounded-2xl" />
         </div>
 
         <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-5 w-full max-w-md lg:justify-self-end">

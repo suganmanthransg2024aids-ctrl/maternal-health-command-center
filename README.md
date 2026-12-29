@@ -1,6 +1,6 @@
 # CCMC Maternal Health Tracker
 
-**High Risk Mother Tracker** for the **Coimbatore City Municipal Corporation (CCMC)** — a maternal health monitoring and decision-support platform used by DMCHO/CHO officers and HRT field teams to track high-risk pregnancies across 33 PHC/UPHCs.
+Tracks every registered mother for the **Coimbatore City Municipal Corporation (CCMC)** — a maternal health monitoring and decision-support platform used by DMCHO/CHO officers and HRT field teams to track high-risk pregnancies across 33 PHC/UPHCs.
 
 ## Project Structure
 

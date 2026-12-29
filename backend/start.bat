@@ -1,6 +1,6 @@
 @echo off
 echo ============================================================
-echo   HIGH RISK MOTHER TRACKER - CCMC
+echo   CCMC MATERNAL HEALTH TRACKER
 echo   Maternal Health Monitoring and Decision Support Platform
 echo ============================================================
 echo.

@@ -52,7 +52,7 @@ export default function Sidebar({ activePage, setActivePage, user, onLogout, mob
           </span>
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-semibold leading-tight">CCMC Health</span>
-            <span className="block text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>High Risk Mother Tracker</span>
+            <span className="block text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>Maternal Health Tracker</span>
           </span>
           <button onClick={onMobileClose} className="p-2 rounded-lg lg:hidden" aria-label="Close menu">
             <X className="w-4 h-4" />
