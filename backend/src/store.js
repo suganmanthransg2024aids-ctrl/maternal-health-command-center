@@ -54,17 +54,34 @@ export function uidToKey(uid) {
   return m ? `RCH_${m[1]}` : String(uid || '');
 }
 
-/** History lookup that merges stable-key and legacy-uid entries. */
-export function histFor(map, record) {
-  const a = map[stableKey(record)];
-  const b = map[record.uid];
-  if (a && b && a !== b) return [...b, ...a];
-  return a || b || [];
+/** Base row uid without trailing RCH suffix (PHC_<row>_<rch> -> PHC_<row>),
+ *  so overrides/calls saved before an RCH column was mapped still resolve. */
+function legacyBaseUid(uid) {
+  const s = String(uid || '');
+  const m = /^(.+?_\d+)_[^_]+$/.exec(s);
+  return m ? m[1] : '';
 }
 
-/** Override lookup: stable key first, legacy uid fallback. */
+/** History lookup that merges stable-key and legacy-uid entries. */
+export function histFor(map, record) {
+  const sk = stableKey(record);
+  const uid = record.uid;
+  const base = legacyBaseUid(uid);
+  const parts = [];
+  const seen = new Set();
+  for (const k of [base, uid, sk]) {
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    const v = map[k];
+    if (Array.isArray(v) && v.length) parts.push(...v);
+  }
+  return parts;
+}
+
+/** Override lookup: stable key first, full uid fallback, base-uid fallback. */
 export function overrideFor(map, record) {
-  return map[stableKey(record)] || map[record.uid];
+  const base = legacyBaseUid(record.uid);
+  return map[stableKey(record)] || map[record.uid] || (base ? map[base] : undefined);
 }
 
 // ── In-memory mirrors (Postgres mode) ──────────────────────────────────────

@@ -132,18 +132,18 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
   const uphcName = col(dataRows, idx(['UPHC NAME', 'UPHC']));
   const hscName = col(dataRows, idx(['HSC NAME', 'HSC', 'SECTOR', 'sector']));
   const resType = col(dataRows, idx(['RESIDENT/VISITOR', 'RESIDENT / VISITORS', 'RESIDENT / VISITOR', 'RESIDENT']));
-  const rchId = col(dataRows, idx(['RCH ID', 'RCH  ID']));
+  const rchId = col(dataRows, idx(['RCH ID', 'RCH  ID', 'RCH NUMBER', 'PICME']));
   const motherName = col(dataRows, idx(['MOTHER NAME AND ADDRESS', 'NAME AND ADD', 'NAME AND ADDRESS',
     'MOTHER NAME', 'MOTHERNAME', 'NAME AND AD', 'NAME']));
-  const cellNo = col(dataRows, idx(['CELL NO', 'PHONE NO', 'MOBILE NO', 'MOBILE NUMBER', 'MOBILE', 'PHONE']));
+  const cellNo = col(dataRows, idx(['CELL NO', 'PHONE NO', 'PHONE NUMBER', 'PH NUMBER', 'MOBILE NO', 'MOBILE NUMBER', 'MOBILE', 'PHONE']));
   const husband = col(dataRows, idx(['HUSBAND NAME', 'HUSBAND']));
   const gravida = col(dataRows, idx(['GRAVIDA', 'GRAVIDA  PARA', 'GRAVIDA PARA']));
   const para = col(dataRows, idx(['PARA']));
   const lmp = col(dataRows, idx(['LMP']));
   const edd = col(dataRows, idx(['EDD']));
   const weeks = col(dataRows, idx(['WEEKS', 'WKS', 'weeks']));
-  const highRisk = col(dataRows, idx(['HIGH RISK', 'HIGH RISK ', 'HIGH RISH', 'HIGH RISK FACTORS']));
-  const height = col(dataRows, idx(['HEIGHT']));
+  const highRisk = col(dataRows, idx(['HIGH RISK', 'HIGH RISK ', 'HIGH RISH', 'HIGH RISK FACTORS', 'HR DETAILS']));
+  const height = col(dataRows, idx(['HEIGHT', 'HT']));
   const weight = col(dataRows, idx(['WT', 'WEIGHT']));
   const bp = col(dataRows, idx(['BP', 'BLOOD PRESSURE']));
   const hb = col(dataRows, idx(['HB', 'HAEMOGLOBIN', 'HEMOGLOBIN']));
@@ -160,7 +160,7 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
   const lastVisit = col(dataRows, idx(['UPHC LAST VISIT DATE', 'LAST VISIT DATE']));
   const actionTaken = col(dataRows, idx(['UPHC ACTION TAKEN \n(1st follow up)', 'UPHC ACTION TAKEN',
     'ACTION TAKEN', 'UPHC ACTION TAKEN \n(1ST FOLLOW UP)']));
-  const callDate = col(dataRows, idx(['CALL DATE', 'CALL DT']));
+  const callDate = col(dataRows, idx(['CALL DATE', 'CALL DT', 'PHC CALL DATE']));
   const nextVisit = col(dataRows, idx(['NEXT VISIT DATE \nONLY FILL BY UPHC', 'NEXT VISIT DATE', 'NEXT VISIT']));
   const uphcResponse = col(dataRows, idx(['UPHC RESPONSE AS PER NEXT VISIT', 'UPHC RESPONSE']));
   const nextPlan = col(dataRows, idx(['NEXT PLAN OF VISIT PLACE AND TIME ', 'NEXT PLAN OF VISIT PLACE AND TIME',
