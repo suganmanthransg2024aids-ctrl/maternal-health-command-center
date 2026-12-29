@@ -3,7 +3,7 @@ import { CANONICAL_FACTORS, getCanonicalFactors } from '../riskEngine.js';
 import { getData } from '../excelLoader.js';
 import { getCallsMap, getFollowupsMap, histFor } from '../store.js';
 import {
-  filterByRole, groupBy, safeInt, safeFloat, todayStr,
+  filterByRole, groupBy, pageOf, safeInt, safeFloat, todayStr,
 } from '../helpers.js';
 import { parseDate, formatYYYYMM } from '../parseUtils.js';
 import { requireOfficer } from '../auth.js';
@@ -45,7 +45,7 @@ router.get('/alerts', (req, res) => {
     ...alertList(due4to7, 'Delivery Due ≤7 Days', 'P1'),
     ...alertList(overdue, 'Overdue EDD', 'P2'),
     ...alertList(noPhone, 'No Contact Number', 'P3'),
-  ].slice(0, 500);
+  ];
 
   const callsJ = getCallsMap();
   const NON_CONNECTED = new Set(['No Response', 'Switched Off', 'Busy', 'Wrong Number']);
@@ -104,7 +104,7 @@ router.get('/alerts', (req, res) => {
     overdue: overdue.length,
     nc_5x_count: nc5x.length,
     hrt_nc_alerts: hrtNcAlerts,
-    nc_5x_mothers: nc5x.slice(0, 100),
+    nc_5x_mothers: nc5x,
     alerts: allAlerts,
   });
 });
@@ -192,12 +192,21 @@ router.get('/drill-down', (req, res) => {
     return res.status(400).json({ error: 'Unknown list' });
   }
 
-  const totalCount = sub.length;
+  const phcOptions = [...new Set(sub.map((r) => r.phc_display).filter(Boolean))].sort();
+  const hrtOptions = [...new Set(sub.map((r) => r.hrt_code).filter(Boolean))].sort();
+  const { phc = '', hrt = '', sort = 'mother_name', dir = 'asc' } = req.query;
+  const search = String(req.query.search || '').trim().toLowerCase();
+  if (phc) sub = sub.filter((r) => r.phc_display === phc);
+  if (hrt) sub = sub.filter((r) => r.hrt_code === hrt);
+  if (search) {
+    sub = sub.filter((r) => [r.mother_name, r.cell_no, r.rch_id, r.phc_display, r.hrt_code]
+      .some((v) => String(v || '').toLowerCase().includes(search)));
+  }
 
   const callsData = getCallsMap();
   const followupsData = getFollowupsMap();
 
-  const result = sub.map((row) => {
+  const mothers = sub.map((row) => {
     const uid = row.uid;
     const callHist = histFor(callsData, row);
     const lastCall = callHist.length ? callHist[callHist.length - 1] : null;
@@ -236,9 +245,20 @@ router.get('/drill-down', (req, res) => {
     };
   });
 
-  res.json({ metric, total: totalCount, returned: result.length, mothers: result });
+  // Blank values always go last, whichever way the list is sorted.
+  const blank = (v) => v === null || v === undefined || v === '';
+  const valueOf = (m) => (sort === 'edd' ? parseDate(m.edd)?.getTime() ?? null : m[sort]);
+  mothers.sort((a, b) => {
+    const [x, y] = [valueOf(a), valueOf(b)];
+    if (blank(x) || blank(y)) return blank(x) - blank(y);
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'en', { sensitivity: 'base' });
+    return dir === 'desc' ? -order : order;
+  });
+  const { rows, ...position } = pageOf(mothers, req.query);
+  res.json({ metric, ...position, mothers: rows, phc_options: phcOptions, hrt_options: hrtOptions });
 });
 
+/** Delivery stages with counts, or one page of a single stage when ?stage= is sent. */
 router.get('/deliveries', (req, res) => {
   const role = req.query.role || 'DMCHO';
   const records = filterByRole(getData(), role);
@@ -248,7 +268,6 @@ router.get('/deliveries', (req, res) => {
     'referral', 'delivery_info', 'is_delivered', 'weeks', 'rch_id',
     'delivery_date', 'days_since_delivery'];
 
-  const toRecords = (sub) => sub.slice(0, 200).map((r) => Object.fromEntries(cols.map((c) => [c, r[c]])));
 
   const phcSummary = (sub) => {
     if (sub.length === 0) return [];
@@ -267,6 +286,7 @@ router.get('/deliveries', (req, res) => {
   };
 
   const an = records.filter((r) => !r.is_delivered && r.days_to_edd !== null);
+  const anOverdue = an.filter((r) => r.days_to_edd < 0);
   const anToday = an.filter((r) => r.days_to_edd === 0);
   const anW7 = an.filter((r) => between(r.days_to_edd, 1, 7));
   const an8_14 = an.filter((r) => between(r.days_to_edd, 8, 14));
@@ -292,35 +312,18 @@ router.get('/deliveries', (req, res) => {
 
   const anUpcoming = an.filter((r) => between(r.days_to_edd, 0, 30));
 
+  const stages = {
+    an_overdue: anOverdue, an_today: anToday, an_w7: anW7, an_8_14: an8_14, an_15_30: an15_30, an_31_60: an31_60, an_61_90: an61_90, an_90plus: an90plus,
+    pn_1_7: pn1_7, pn_8_14: pn8_14, pn_15_21: pn15_21, pn_21_28: pn21_28, pn_28_42: pn28_42, pn_42plus: pn42plus,
+  };
+  if (req.query.stage) {
+    if (!Object.hasOwn(stages, req.query.stage)) return res.status(400).json({ error: 'Unknown stage' });
+    const { rows, ...position } = pageOf(stages[req.query.stage], req.query, 30);
+    return res.json({ ...position, mothers: rows.map((r) => Object.fromEntries(cols.map((c) => [c, r[c]]))) });
+  }
+
   res.json({
-    an_today: toRecords(anToday),
-    an_w7: toRecords(anW7),
-    an_8_14: toRecords(an8_14),
-    an_15_30: toRecords(an15_30),
-    an_31_60: toRecords(an31_60),
-    an_61_90: toRecords(an61_90),
-    an_90plus: toRecords(an90plus),
-    pn_1_7: toRecords(pn1_7),
-    pn_8_14: toRecords(pn8_14),
-    pn_15_21: toRecords(pn15_21),
-    pn_21_28: toRecords(pn21_28),
-    pn_28_42: toRecords(pn28_42),
-    pn_42plus: toRecords(pn42plus),
-    counts: {
-      an_today: anToday.length,
-      an_w7: anW7.length,
-      an_8_14: an8_14.length,
-      an_15_30: an15_30.length,
-      an_31_60: an31_60.length,
-      an_61_90: an61_90.length,
-      an_90plus: an90plus.length,
-      pn_1_7: pn1_7.length,
-      pn_8_14: pn8_14.length,
-      pn_15_21: pn15_21.length,
-      pn_21_28: pn21_28.length,
-      pn_28_42: pn28_42.length,
-      pn_42plus: pn42plus.length,
-    },
+    counts: Object.fromEntries(Object.entries(stages).map(([name, rows]) => [name, rows.length])),
     an_phc_summary: phcSummary(anUpcoming),
     pn_phc_summary: phcSummary(pn),
   });
@@ -469,10 +472,10 @@ router.get('/executive-analytics', requireOfficer, (req, res) => {
   for (const r of records) riskDist[r.risk_category] = (riskDist[r.risk_category] || 0) + 1;
 
   res.json({
-    phc_data: phcData.slice(0, 20),
+    phc_data: phcData,
     hrt_data: hrtData,
     monthly_trend: monthlyTrend,
-    upcoming_phc: upcomingPhc.slice(0, 15),
+    upcoming_phc: upcomingPhc,
     risk_dist: riskDist,
     total: records.length,
     due_7_days: countIf(records, (r) => !r.is_delivered && between(r.days_to_edd, 0, 7)),

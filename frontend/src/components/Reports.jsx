@@ -1,45 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { FileText, Download, Printer, RefreshCw, BarChart2, Phone, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../api';
 import { csvCell, escapeRecord } from '../exportUtils';
 import SaveError from './SaveError';
-import { useTheme } from '../ThemeContext';
 
 const API = '/api';
 
-// Note: exportHRTCallPDF/exportRiskFactorsPDF below build standalone print
-// documents in a new window — those keep their own fixed light print
-// styling regardless of app theme, which is intentional (printed paper).
-const BRIGHT_SHADE = {
-  '#3B82F6': '#1D4ED8', '#D97706': '#EA580C', '#A78BFA': '#7C3AED',
-  '#DC2626': '#DC2626', '#16A34A': '#16A34A', '#CA8A04': '#B45309',
-  '#60A5FA': '#2563EB', '#86EFAC': '#15803D',
-};
-function shade(hex, dark) { return dark ? hex : (BRIGHT_SHADE[hex] || hex); }
 
-export default function Reports({ user }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
+export default function Reports({ user, refreshTrigger }) {
   const [stats,     setStats]     = useState(null);
   const [validation,setValidation]= useState(null);
   const [phcData,   setPHCData]   = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [exportError, setExportError] = useState('');
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [s, v, p] = await Promise.all([
-        apiFetch(`${API}/stats?role=${user.role}`).then(r => r.json()),
+  const load = useCallback(() => {
+    Promise.all([
+        apiFetch(`${API}/stats`).then(r => r.json()),
         apiFetch(`${API}/validation`).then(r => r.json()),
-        apiFetch(`${API}/phc-analytics?role=${user.role}`).then(r => r.json()),
-      ]);
+        apiFetch(`${API}/phc-analytics`).then(r => r.json()),
+    ]).then(([s, v, p]) => {
       setStats(s); setValidation(v); setPHCData(p);
-    } catch {}
-    setLoading(false);
-  };
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, []);
 
-  useEffect(() => { load(); }, [user.role]);
+  useEffect(() => { load(); }, [load, refreshTrigger]);
 
   const exportCSV = (filename, rows, headers) => {
     const csv = [headers.join(','), ...rows.map(r => headers.map(h => csvCell(r[h])).join(','))].join('\n');
@@ -94,7 +79,7 @@ export default function Reports({ user }) {
 
   /* ── HRT Call Performance ── */
   const exportHRTCallCSV = async () => {
-    const r = await apiFetch(`${API}/hrt-call-performance?role=${user.role}`).then(r => r.json());
+    const r = await apiFetch(`${API}/hrt-call-performance`).then(r => r.json());
     const rows = (r.hrts || []).map(h => ({
       ...h,
       phcs: (h.phcs || []).join(' | '),
@@ -106,7 +91,7 @@ export default function Reports({ user }) {
   };
 
   const exportHRTCallPDF = async () => {
-    const r = await apiFetch(`${API}/hrt-call-performance?role=${user.role}`).then(r => r.json());
+    const r = await apiFetch(`${API}/hrt-call-performance`).then(r => r.json());
     const hrts = (r.hrts || []).map(escapeRecord);
     const totals = key => hrts.reduce((s, h) => s + (h[key] || 0), 0);
     const rows = hrts.map(h => `
@@ -226,16 +211,14 @@ export default function Reports({ user }) {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title" style={{ fontFamily: 'Poppins, sans-serif' }}>
+          <h1 className="page-title">
             Reports & Exports
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Generate and download CCMC maternal health reports
           </p>
         </div>
-        <button onClick={load} disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold"
-          style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid rgba(37,99,235,0.4)', color: 'var(--ccmc-pill-info-text)' }}>
+        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </button>
@@ -249,19 +232,19 @@ export default function Reports({ user }) {
           {
             title: 'All Patients Export',
             desc: 'Complete patient roster with clinical data, risk scores, and assignments',
-            color: shade('#3B82F6', dark), icon: Download,
+            color: 'var(--ccmc-info)', icon: Download,
             actions: [{ label: 'Download CSV', fn: exportPatientsCSV }],
           },
           {
             title: 'Due Soon Report',
             desc: 'Mothers with EDD within 7 days — for immediate follow-up',
-            color: shade('#D97706', dark), icon: Download,
+            color: 'var(--ccmc-warning)', icon: Download,
             actions: [{ label: 'Download CSV', fn: exportDueSoonCSV }],
           },
           {
             title: 'HRT Call Performance Report',
             desc: 'Per-HRT call statistics: connected, no-response, pending, DEO records — today\'s date',
-            color: shade('#A78BFA', dark), icon: Phone,
+            color: 'var(--ccmc-info)', icon: Phone,
             actions: [
               { label: 'Download CSV', fn: exportHRTCallCSV },
               { label: 'Print / PDF',  fn: exportHRTCallPDF },
@@ -270,7 +253,7 @@ export default function Reports({ user }) {
           {
             title: 'Risk Factors Patient Report',
             desc: 'All mothers with active risk factors — factor-wise detail with clinical parameters',
-            color: shade('#DC2626', dark), icon: AlertTriangle,
+            color: 'var(--ccmc-critical)', icon: AlertTriangle,
             actions: [
               { label: 'Download CSV', fn: exportRiskFactorsCSV },
               { label: 'Print / PDF',  fn: exportRiskFactorsPDF },
@@ -279,38 +262,38 @@ export default function Reports({ user }) {
           {
             title: 'PHC Performance Report',
             desc: 'PHC-wise summary: total, deliveries, due soon, HRT coverage, risk %',
-            color: shade('#16A34A', dark), icon: BarChart2,
+            color: 'var(--ccmc-good)', icon: BarChart2,
             actions: [{ label: 'Download CSV', fn: exportPHCReport }],
           },
           {
             title: 'Data Quality Report',
             desc: 'All validation errors: missing data, invalid phones, duplicates',
-            color: shade('#CA8A04', dark), icon: FileText,
+            color: 'var(--ccmc-warning)', icon: FileText,
             actions: [{ label: 'Download Issues CSV', fn: exportValidationCSV }],
           },
           {
             title: 'Print Dashboard',
             desc: 'Print the current summary report with statistics and PHC breakdown',
-            color: shade('#60A5FA', dark), icon: Printer,
+            color: 'var(--ccmc-info)', icon: Printer,
             actions: [{ label: 'Print Report', fn: handlePrint }],
           },
         ].map(({ title, desc, color, icon: Icon, actions }) => (
           <div key={title} className="rounded-xl p-5 flex items-start gap-4"
-            style={{ background: 'var(--ccmc-panel)', border: `1px solid ${color}20` }}>
+            style={{ background: 'var(--ccmc-panel)', border: `1px solid color-mix(in srgb, ${color} 13%, transparent)` }}>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: `${color}15` }}>
+              style={{ background: `color-mix(in srgb, ${color} 8%, transparent)` }}>
               <Icon className="w-5 h-5" style={{ color }} />
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-bold text-white">{title}</h3>
+              <h3 className="text-sm font-semibold text-white">{title}</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">{desc}</p>
               <div className="flex gap-2 mt-3 flex-wrap">
                 {actions.map(({ label, fn }) => (
                   <button key={label} onClick={() => runExport(fn)}
-                    className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                    style={{ background: `${color}15`, color, border: `1px solid ${color}30` }}
-                    onMouseEnter={e => e.currentTarget.style.background = `${color}25`}
-                    onMouseLeave={e => e.currentTarget.style.background = `${color}15`}>
+                    className="px-4 py-2 rounded-lg text-xs font-semibold transition-all"
+                    style={{ background: `color-mix(in srgb, ${color} 8%, transparent)`, color, border: `1px solid color-mix(in srgb, ${color} 19%, transparent)` }}
+                    onMouseEnter={e => e.currentTarget.style.background = `color-mix(in srgb, ${color} 15%, transparent)`}
+                    onMouseLeave={e => e.currentTarget.style.background = `color-mix(in srgb, ${color} 8%, transparent)`}>
                     {label}
                   </button>
                 ))}
@@ -325,7 +308,7 @@ export default function Reports({ user }) {
         <div className="rounded-xl p-6 space-y-4 print-full"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <div className="print-page-break">
-            <h2 className="text-sm font-bold text-white mb-1">
+            <h2 className="text-sm font-semibold text-white mb-1">
               CCMC Maternal Health Summary Report
             </h2>
             <p className="text-xs text-slate-400">
@@ -336,19 +319,19 @@ export default function Reports({ user }) {
           {/* Stats grid */}
           <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
             {[
-              { label: 'Total Mothers',   value: stats.total_mothers,  color: shade('#3B82F6', dark) },
-              { label: 'Due ≤7 Days',     value: stats.due_7_days,      color: shade('#A78BFA', dark) },
-              { label: 'Delivered',       value: stats.delivered,       color: shade('#16A34A', dark) },
-              { label: 'Overdue EDD',     value: stats.overdue_edd,     color: shade('#DC2626', dark) },
-              { label: 'High Risk Mothers', value: stats.high_risk,     color: shade('#D97706', dark) },
-              { label: 'Missing Phone',   value: stats.missing_phone,   color: shade('#CA8A04', dark) },
-              { label: 'Due ≤30 Days',    value: stats.due_30_days,     color: shade('#60A5FA', dark) },
-              { label: 'Missing Name',    value: stats.missing_name,    color: shade('#CA8A04', dark) },
+              { label: 'Total Mothers',   value: stats.total_mothers,  color: 'var(--ccmc-info)' },
+              { label: 'Due ≤7 Days',     value: stats.due_7_days,      color: 'var(--ccmc-info)' },
+              { label: 'Delivered',       value: stats.delivered,       color: 'var(--ccmc-good)' },
+              { label: 'Overdue EDD',     value: stats.overdue_edd,     color: 'var(--ccmc-critical)' },
+              { label: 'High Risk Mothers', value: stats.high_risk,     color: 'var(--ccmc-warning)' },
+              { label: 'Missing Phone',   value: stats.missing_phone,   color: 'var(--ccmc-warning)' },
+              { label: 'Due ≤30 Days',    value: stats.due_30_days,     color: 'var(--ccmc-info)' },
+              { label: 'Missing Name',    value: stats.missing_name,    color: 'var(--ccmc-warning)' },
             ].map(({ label, value, color }) => (
               <div key={label} className="rounded-xl p-3 text-center"
-                style={{ background: 'var(--ccmc-surface)', border: `1px solid ${color}15` }}>
-                <div className="text-lg font-bold" style={{ color }}>{value?.toLocaleString() ?? '—'}</div>
-                <div className="text-[9px] text-slate-500 font-semibold uppercase tracking-wider mt-0.5">{label}</div>
+                style={{ background: 'var(--ccmc-surface)', border: `1px solid color-mix(in srgb, ${color} 8%, transparent)` }}>
+                <div className="text-lg font-semibold" style={{ color }}>{value?.toLocaleString() ?? '—'}</div>
+                <div className="text-xs text-slate-500 font-semibold mt-0.5">{label}</div>
               </div>
             ))}
           </div>
@@ -357,13 +340,13 @@ export default function Reports({ user }) {
           {/* Validation summary */}
           {validation && (
             <div>
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Data Quality</h3>
+              <h3 className="text-xs font-semibold text-slate-400 mb-2">Data Quality</h3>
               <div className="flex gap-4 flex-wrap text-xs">
-                <span>Quality Score: <b style={{ color: shade('#16A34A', dark) }}>{validation.quality_score}%</b></span>
-                <span>Missing Names: <b style={{ color: shade('#DC2626', dark) }}>{validation.missing_name}</b></span>
-                <span>Missing Phone: <b style={{ color: shade('#DC2626', dark) }}>{validation.missing_phone}</b></span>
-                <span>Invalid Phone: <b style={{ color: shade('#D97706', dark) }}>{validation.invalid_phone}</b></span>
-                <span>Duplicate Phone: <b style={{ color: shade('#CA8A04', dark) }}>{validation.duplicate_phone}</b></span>
+                <span>Quality Score: <b style={{ color: 'var(--ccmc-good)' }}>{validation.quality_score}%</b></span>
+                <span>Missing Names: <b style={{ color: 'var(--ccmc-critical)' }}>{validation.missing_name}</b></span>
+                <span>Missing Phone: <b style={{ color: 'var(--ccmc-critical)' }}>{validation.missing_phone}</b></span>
+                <span>Invalid Phone: <b style={{ color: 'var(--ccmc-warning)' }}>{validation.invalid_phone}</b></span>
+                <span>Duplicate Phone: <b style={{ color: 'var(--ccmc-warning)' }}>{validation.duplicate_phone}</b></span>
               </div>
             </div>
           )}
@@ -371,9 +354,9 @@ export default function Reports({ user }) {
           {/* PHC table in report */}
           {phcData.length > 0 && (
             <div>
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">PHC Breakdown</h3>
+              <h3 className="text-xs font-semibold text-slate-400 mb-2">PHC Breakdown</h3>
               <div className="overflow-x-auto">
-                <table className="data-table text-[11px]">
+                <table className="data-table text-xs">
                   <thead>
                     <tr>
                       <th>PHC</th><th>HRT</th><th>Total</th>
@@ -381,13 +364,13 @@ export default function Reports({ user }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {phcData.slice(0, 30).map(p => (
+                    {phcData.map(p => (
                       <tr key={p.phc_key}>
                         <td>{p.phc_display}</td>
                         <td>{p.hrt_code} · {p.hrt_name}</td>
-                        <td className="text-right font-bold">{p.total}</td>
-                        <td className="text-right" style={{ color: shade('#86EFAC', dark) }}>{p.delivered}</td>
-                        <td className="text-right" style={{ color: shade('#A78BFA', dark) }}>{p.due_soon}</td>
+                        <td className="text-right font-semibold">{p.total}</td>
+                        <td className="text-right" style={{ color: 'var(--ccmc-good)' }}>{p.delivered}</td>
+                        <td className="text-right" style={{ color: 'var(--ccmc-info)' }}>{p.due_soon}</td>
                         <td className="text-right">{p.risk_pct}%</td>
                       </tr>
                     ))}

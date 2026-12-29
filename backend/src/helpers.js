@@ -72,6 +72,15 @@ export function findPatientFor(user, uid) {
   return filterByRole(getData(), user.role).find((r) => r.uid === uid) || null;
 }
 
+export const clampInt = (v, dflt, lo, hi) => Math.min(hi, Math.max(lo, parseInt(v, 10) || dflt));
+
+/** One page of a list, with the total so that the screen can show what is left. */
+export function pageOf(rows, query, defaultSize = 50) {
+  const perPage = clampInt(query.per_page, defaultSize, 1, 20000);
+  const page = clampInt(query.page, 1, 1, Math.max(1, Math.ceil(rows.length / perPage)));
+  return { total: rows.length, page, per_page: perPage, rows: rows.slice((page - 1) * perPage, page * perPage) };
+}
+
 /** Wrap an async route handler so a rejection reaches Express error handling. */
 export const asyncRoute = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);

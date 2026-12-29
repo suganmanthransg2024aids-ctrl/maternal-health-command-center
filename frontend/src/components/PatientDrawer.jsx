@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Dialog from './Dialog';
 import {
   X, User, Phone, MapPin, Activity, AlertTriangle,
-  Heart, ExternalLink, CheckCircle, Clock,
+ ExternalLink, CheckCircle,
   PhoneCall, CheckCircle2, PhoneOff, PhoneMissed, Send, ChevronDown,
   Baby, Pencil,
 } from 'lucide-react';
@@ -12,10 +12,10 @@ import MarkDeliveryModal from './MarkDeliveryModal';
 import EditPatientModal  from './EditPatientModal';
 
 const OUTCOMES = [
-  { value: 'contacted',   label: 'Contacted',   color: '#16A34A', icon: CheckCircle2 },
-  { value: 'unreachable', label: 'Unreachable',  color: '#DC2626', icon: PhoneOff },
-  { value: 'no_answer',   label: 'No Answer',    color: '#D97706', icon: PhoneMissed },
-  { value: 'busy',        label: 'Busy',         color: '#CA8A04', icon: Phone },
+  { value: 'contacted',   label: 'Contacted',   color: 'var(--ccmc-good)', icon: CheckCircle2 },
+  { value: 'unreachable', label: 'Unreachable',  color: 'var(--ccmc-critical)', icon: PhoneOff },
+  { value: 'no_answer',   label: 'No Answer',    color: 'var(--ccmc-warning)', icon: PhoneMissed },
+  { value: 'busy',        label: 'Busy',         color: 'var(--ccmc-warning)', icon: Phone },
 ];
 const STATUS_OPTIONS = ['Active', 'Delivered', 'Referred', 'Transferred', 'Deceased'];
 
@@ -25,7 +25,7 @@ function InfoItem({ label, value }) {
   if (!value || value === '' || value === 'nan') return null;
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: 'var(--ccmc-text-hint)' }}>{label}</span>
+      <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text-hint)' }}>{label}</span>
       <span className="text-xs font-medium" style={{ color: 'var(--ccmc-text)' }}>{value}</span>
     </div>
   );
@@ -33,7 +33,7 @@ function InfoItem({ label, value }) {
 
 function SectionTitle({ children }) {
   return (
-    <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--ccmc-text-sec)' }}>
+    <div className="text-xs font-semibold mb-3" style={{ color: 'var(--ccmc-text-sec)' }}>
       {children}
     </div>
   );
@@ -70,13 +70,6 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
 
   useEffect(() => {
     if (!uid) return;
-    setLoading(true);
-    setP(null);
-    setShowLogCall(false);
-    setLogDone(false);
-    setLogError('');
-    setCallSaved(false);
-    setAppHistory([]);
     apiFetch(`${API}/patients/${uid}`)
       .then(r => r.json())
       .then(d => { setP(d); setLoading(false); loadHistory(uid); })
@@ -106,7 +99,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
       {/* Backdrop */}
       <div
         className="fixed inset-0 z-40"
-        style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(4px)' }}
+        style={{ background: 'var(--ccmc-modal-backdrop)' }}
         onClick={onClose}
       />
 
@@ -117,7 +110,6 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
           width: 'min(580px, 100vw)',
           background: 'var(--ccmc-bg)',
           borderLeft: '1px solid var(--ccmc-border)',
-          boxShadow: '-24px 0 64px rgba(0,0,0,0.6)',
         }}
       >
         {/* Sticky header */}
@@ -126,10 +118,10 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
           style={{ background: 'var(--ccmc-panel)', borderColor: 'var(--ccmc-border)' }}
         >
           <div>
-            <div className="text-sm font-bold" style={{ color: 'var(--ccmc-text)', fontFamily: 'Poppins,sans-serif' }}>
+            <div className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)', }}>
               Patient Profile
             </div>
-            <div className="text-[10px]" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <div className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
               CCMC Maternal Health Record
             </div>
           </div>
@@ -137,8 +129,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
             {p && user.role.startsWith('HRT') && (
               <button
                 onClick={() => setShowLogCall(v => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold"
-                style={{ background: 'var(--ccmc-pill-success-bg)', border: `1px solid ${logDone ? 'rgba(22,163,74,0.6)' : 'rgba(22,163,74,0.35)'}`, color: 'var(--ccmc-pill-success-text)' }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                style={{ background: 'var(--ccmc-pill-success-bg)', border: `1px solid ${logDone ? 'color-mix(in srgb, var(--ccmc-good) 35%, transparent)' : 'color-mix(in srgb, var(--ccmc-good) 35%, transparent)'}`, color: 'var(--ccmc-pill-success-text)' }}
               >
                 <PhoneCall className="w-3.5 h-3.5" />
                 {logDone ? 'Logged ✓' : 'Log Call'}
@@ -150,10 +142,10 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 title={p.is_delivered ? 'Delivered — click to edit or undo'
                      : p.is_aborted ? 'Abortion recorded — click to edit or undo'
                      : 'Assign outcome: Delivery or Abortion'}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
                 style={p.is_aborted
-                  ? { background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(248,113,113,0.35)', color: 'var(--ccmc-pill-critical-text)' }
-                  : { background: 'var(--ccmc-pill-success-bg)', border: '1px solid rgba(22,163,74,0.35)', color: 'var(--ccmc-pill-success-text)' }}
+                  ? { background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }
+                  : { background: 'var(--ccmc-pill-success-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)', color: 'var(--ccmc-pill-success-text)' }}
               >
                 <Baby className="w-3.5 h-3.5" />
                 {p.is_delivered ? 'Delivered ✓' : p.is_aborted ? 'Abortion ✓' : 'Delivery'}
@@ -163,8 +155,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
               <button
                 onClick={() => setShowEdit(true)}
                 title="Edit EDD, Hb and other details"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold"
-                style={{ background: 'var(--ccmc-pill-caution-bg)', border: '1px solid rgba(251,191,36,0.35)', color: 'var(--ccmc-pill-caution-text)' }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                style={{ background: 'var(--ccmc-pill-caution-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-warning) 35%, transparent)', color: 'var(--ccmc-pill-caution-text)' }}
               >
                 <Pencil className="w-3.5 h-3.5" />
                 Edit
@@ -173,8 +165,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
             {p && (
               <button
                 onClick={() => onViewFull(uid)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold"
-                style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid rgba(37,99,235,0.4)', color: 'var(--ccmc-pill-info-text)' }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', color: 'var(--ccmc-pill-info-text)' }}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 View Full Record
@@ -198,7 +190,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
           {loading ? (
             <div className="flex items-center justify-center py-24">
               <div className="w-8 h-8 border-2 rounded-full animate-spin"
-                style={{ borderColor: 'var(--ccmc-border-s)', borderTopColor: '#3B82F6' }} />
+                style={{ borderColor: 'var(--ccmc-border-s)', borderTopColor: 'var(--ccmc-info)' }} />
             </div>
           ) : !p ? (
             <div className="text-center py-24 text-sm" style={{ color: 'var(--ccmc-text-hint)' }}>
@@ -215,23 +207,23 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <h2 className="text-base font-bold" style={{ color: 'var(--ccmc-text)' }}>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--ccmc-text)' }}>
                       {p.mother_name || 'Unknown'}
                     </h2>
                     {p.is_delivered && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                        style={{ background: 'var(--ccmc-pill-success-bg)', color: 'var(--ccmc-pill-success-text)', border: '1px solid rgba(22,163,74,0.3)' }}>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: 'var(--ccmc-pill-success-bg)', color: 'var(--ccmc-pill-success-text)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)' }}>
                         DELIVERED
                       </span>
                     )}
                     {p.is_aborted && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                        style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)', border: '1px solid rgba(248,113,113,0.3)' }}>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' }}>
                         ABORTION
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-3 text-[10px]" style={{ color: 'var(--ccmc-text-hint)' }}>
+                  <div className="flex flex-wrap gap-3 text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                     {p.cell_no && (
                       <span className="flex items-center gap-1">
                         <Phone className="w-3 h-3" />{p.cell_no}
@@ -246,7 +238,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                     {p.rch_id && <span>RCH: {p.rch_id}</span>}
                   </div>
                   {p.address && (
-                    <div className="text-[10px] mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
+                    <div className="text-xs mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
                       {p.address}
                     </div>
                   )}
@@ -256,8 +248,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
               {/* ── Log Call Panel ──────────────────────────── */}
               {showLogCall && (
                 <div className="rounded-xl p-4 space-y-3"
-                  style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid rgba(22,163,74,0.25)' }}>
-                  <div className="text-xs font-bold" style={{ color: 'var(--ccmc-pill-success-text)' }}>Log a Call</div>
+                  style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)' }}>
+                  <div className="text-xs font-semibold" style={{ color: 'var(--ccmc-pill-success-text)' }}>Log a Call</div>
                   <div className="grid grid-cols-2 gap-2">
                     {OUTCOMES.map(o => {
                       const Icon = o.icon;
@@ -265,7 +257,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                       return (
                         <button key={o.value} onClick={() => setLogOutcome(o.value)}
                           className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold"
-                          style={{ background: sel ? `${o.color}20` : 'var(--ccmc-input-bg)', border: `1.5px solid ${sel ? o.color : 'var(--ccmc-input-border)'}`, color: sel ? o.color : 'var(--ccmc-text-hint)' }}>
+                          style={{ background: sel ? `color-mix(in srgb, ${o.color} 13%, transparent)` : 'var(--ccmc-input-bg)', border: `1.5px solid ${sel ? o.color : 'var(--ccmc-input-border)'}`, color: sel ? o.color : 'var(--ccmc-text-hint)' }}>
                           <Icon className="w-3 h-3" /> {o.label}
                         </button>
                       );
@@ -286,8 +278,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                   </div>
                   <SaveError message={logError} />
                   <button onClick={saveCallLog} disabled={logSaving}
-                    className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold"
-                    style={{ background: '#16A34A', color: '#fff', opacity: logSaving ? 0.7 : 1 }}>
+                    className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold"
+                    style={{ background: 'var(--ccmc-good)', color: 'var(--ccmc-text)', opacity: logSaving ? 0.7 : 1 }}>
                     <Send className="w-3.5 h-3.5" />
                     {logSaving ? 'Saving…' : 'Save'}
                   </button>
@@ -297,24 +289,24 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
               {/* ── App Call History ────────────────────────── */}
               {appHistory.length > 0 && (
                 <div className="rounded-xl overflow-hidden"
-                  style={{ background: 'var(--ccmc-panel)', border: '1px solid rgba(22,163,74,0.25)' }}>
-                  <div className="px-4 py-2.5 border-b" style={{ borderColor: 'rgba(22,163,74,0.2)' }}>
-                    <span className="text-xs font-bold" style={{ color: 'var(--ccmc-pill-success-text)' }}>App Call History</span>
-                    <span className="ml-2 text-[10px]" style={{ color: 'var(--ccmc-text-hint)' }}>{appHistory.length} entries</span>
+                  style={{ background: 'var(--ccmc-panel)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)' }}>
+                  <div className="px-4 py-2.5 border-b" style={{ borderColor: 'color-mix(in srgb, var(--ccmc-good) 35%, transparent)' }}>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-pill-success-text)' }}>App Call History</span>
+                    <span className="ml-2 text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{appHistory.length} entries</span>
                   </div>
                   <div className="divide-y max-h-36 overflow-y-auto" style={{ borderColor: 'var(--ccmc-border)' }}>
                     {appHistory.map(c => {
                       const o = OUTCOMES.find(x => x.value === c.outcome) || OUTCOMES[0];
                       return (
                         <div key={c.id} className="px-4 py-2 flex items-center gap-3">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
-                            style={{ background: `${o.color}18`, color: o.color, border: `1px solid ${o.color}40` }}>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
+                            style={{ background: `color-mix(in srgb, ${o.color} 9%, transparent)`, color: o.color, border: `1px solid color-mix(in srgb, ${o.color} 25%, transparent)` }}>
                             {o.label}
                           </span>
-                          <span className="text-[10px] flex-1 truncate" style={{ color: 'var(--ccmc-text-hint)' }}>
+                          <span className="text-xs flex-1 truncate" style={{ color: 'var(--ccmc-text-hint)' }}>
                             {c.notes || '—'} · {c.hrt_user}
                           </span>
-                          <span className="text-[9px] flex-shrink-0" style={{ color: 'var(--ccmc-text-hint)' }}>
+                          <span className="text-xs flex-shrink-0" style={{ color: 'var(--ccmc-text-hint)' }}>
                             {c.call_time?.slice(5, 16)}
                           </span>
                         </div>
@@ -379,7 +371,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                   <div className="space-y-1.5 mb-2">
                     {p.high_risk_raw.split(',').map((f, i) => f.trim() && (
                       <div key={i} className="flex items-start gap-2">
-                        <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" style={{ color: '#D97706' }} />
+                        <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" style={{ color: 'var(--ccmc-warning)' }} />
                         <span className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>{f.trim()}</span>
                       </div>
                     ))}
@@ -392,7 +384,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 {p.risk_factors && p.risk_factors.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {p.risk_factors.map((f, i) => (
-                      <span key={i} className="text-[9px] font-bold px-1.5 py-0.5 rounded"
+                      <span key={i} className="text-xs font-semibold px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--ccmc-pill-warning-bg)', color: 'var(--ccmc-pill-warning-text)' }}>{f}</span>
                     ))}
                   </div>
@@ -405,10 +397,10 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--ccmc-border)' }}>
                   <div className="flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5" style={{ color: 'var(--ccmc-pill-info-text)' }} />
-                    <span className="text-xs font-bold" style={{ color: 'var(--ccmc-text)' }}>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>
                       Call Tracking
                     </span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded ml-auto"
+                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded ml-auto"
                       style={{ background: 'var(--ccmc-pill-info-bg)', color: 'var(--ccmc-pill-info-text)' }}>
                       {p.call_history?.length || 0} records
                     </span>
@@ -422,19 +414,19 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                   ) : [...(p.call_history || [])].reverse().map((c, i) => (
                     <div key={i} className="px-4 py-2.5">
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-[10px] font-bold" style={{
+                        <span className="text-xs font-semibold" style={{
                           color: c.status === 'Connected' ? 'var(--ccmc-pill-success-text)'
                                : c.status === 'No Response' ? 'var(--ccmc-pill-critical-text)' : 'var(--ccmc-pill-warning-text)'
                         }}>{c.status}</span>
-                        <span className="text-[9px]" style={{ color: 'var(--ccmc-text-hint)' }}>
+                        <span className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                           {c.date} {c.time}
                         </span>
                       </div>
                       {c.remarks && (
-                        <p className="text-[10px]" style={{ color: 'var(--ccmc-text-hint)' }}>{c.remarks}</p>
+                        <p className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{c.remarks}</p>
                       )}
                       {c.caller_name && (
-                        <p className="text-[9px]" style={{ color: 'var(--ccmc-text-hint)' }}>By: {c.caller_name}</p>
+                        <p className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>By: {c.caller_name}</p>
                       )}
                     </div>
                   ))}
@@ -446,11 +438,11 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
                 <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--ccmc-border)' }}>
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-3.5 h-3.5" style={{ color: '#16A34A' }} />
-                    <span className="text-xs font-bold" style={{ color: 'var(--ccmc-text)' }}>
+                    <CheckCircle className="w-3.5 h-3.5" style={{ color: 'var(--ccmc-good)' }} />
+                    <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>
                       Follow-Up Tracking
                     </span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded ml-auto"
+                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded ml-auto"
                       style={{ background: 'var(--ccmc-pill-success-bg)', color: 'var(--ccmc-pill-success-text)' }}>
                       {p.followup_history?.length || 0} visits
                     </span>
@@ -464,14 +456,14 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                   ) : [...(p.followup_history || [])].reverse().map((f, i) => (
                     <div key={i} className="px-4 py-2.5">
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-[10px] font-bold" style={{ color: 'var(--ccmc-pill-success-text)' }}>{f.status}</span>
-                        <span className="text-[9px]" style={{ color: 'var(--ccmc-text-hint)' }}>{f.visit_date}</span>
+                        <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-pill-success-text)' }}>{f.status}</span>
+                        <span className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{f.visit_date}</span>
                       </div>
                       {f.remarks && (
-                        <p className="text-[10px]" style={{ color: 'var(--ccmc-text-hint)' }}>{f.remarks}</p>
+                        <p className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{f.remarks}</p>
                       )}
                       {f.escalation_status && (
-                        <p className="text-[9px]" style={{ color: 'var(--ccmc-pill-warning-text)' }}>
+                        <p className="text-xs" style={{ color: 'var(--ccmc-pill-warning-text)' }}>
                           Escalation: {f.escalation_status}
                         </p>
                       )}
@@ -502,8 +494,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 </div>
                 {p.delivery_info && p.delivery_info !== 'nan' && p.delivery_info.trim() !== '' && (
                   <div className="p-2.5 rounded-lg"
-                    style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid rgba(22,163,74,0.2)' }}>
-                    <div className="text-[9px] font-bold uppercase tracking-wider mb-0.5" style={{ color: 'var(--ccmc-pill-success-text)' }}>
+                    style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)' }}>
+                    <div className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ccmc-pill-success-text)' }}>
                       Delivery Information
                     </div>
                     <div className="text-xs" style={{ color: 'var(--ccmc-pill-success-text)' }}>{p.delivery_info}</div>
@@ -511,13 +503,13 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                 )}
                 {p.is_aborted && p.abortion_info && (
                   <div className="p-2.5 rounded-lg mt-2"
-                    style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(248,113,113,0.2)' }}>
-                    <div className="text-[9px] font-bold uppercase tracking-wider mb-0.5" style={{ color: 'var(--ccmc-pill-critical-text)' }}>
+                    style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' }}>
+                    <div className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ccmc-pill-critical-text)' }}>
                       Abortion Information
                     </div>
                     <div className="text-xs" style={{ color: 'var(--ccmc-pill-critical-text)' }}>{p.abortion_info}</div>
                     {p.abortion_marked_by && (
-                      <div className="text-[9px] mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
+                      <div className="text-xs mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
                         Marked by {p.abortion_marked_by}
                       </div>
                     )}

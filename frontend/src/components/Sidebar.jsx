@@ -1,297 +1,90 @@
-import React from 'react';
-import { useTheme } from '../ThemeContext';
 import {
-  LayoutDashboard, ShieldCheck, Users, Activity, Baby,
-  Phone, CalendarCheck, Bell, BarChart2, FileText,
-  LogOut, TrendingUp, ChevronRight, ClipboardList, CheckSquare, X,
-  HeartCrack,
+  LayoutDashboard, ShieldCheck, Users, Activity, Baby, Phone, CalendarCheck, Bell,
+  BarChart2, FileText, LogOut, TrendingUp, ClipboardList, CheckSquare, X, HeartCrack,
 } from 'lucide-react';
 
+const everyone = () => true;
+const officer = (user) => user.full_access === true;
+const team = (user) => user.role.startsWith('HRT');
+
 const NAV_SECTIONS = [
-  {
-    label: 'Overview',
-    items: [
-      { id: 'overview',   label: 'Dashboard',           icon: LayoutDashboard },
-    ],
-  },
-  {
-    label: 'Daily Work',
-    items: [
-      { id: 'workflow',   label: 'Daily Workflow',       icon: CheckSquare,    hrtOnly: true },
-      { id: 'approvals',  label: 'Approval Queue',       icon: ClipboardList,  execOnly: false, supervisorOnly: true },
-    ],
-  },
-  {
-    label: 'Operations',
-    items: [
-      { id: 'patients',   label: 'Patient Explorer',    icon: Users },
-      { id: 'risk',       label: 'Risk Intelligence',   icon: Activity },
-      { id: 'delivery',   label: 'Delivery Monitoring', icon: Baby },
-      { id: 'abortions',  label: 'Abortions',           icon: HeartCrack },
-      { id: 'calls',      label: 'Call Tracking',       icon: Phone },
-      { id: 'followups',  label: 'Follow-Up Tracking',  icon: CalendarCheck },
-      { id: 'alerts',     label: 'Alerts Center',       icon: Bell },
-    ],
-  },
-  {
-    label: 'Analytics',
-    items: [
-      { id: 'phc',        label: 'PHC Analytics',       icon: BarChart2 },
-      { id: 'validation', label: 'Data Validation',     icon: ShieldCheck },
-      { id: 'reports',    label: 'Reports & Exports',   icon: FileText },
-    ],
-  },
+  { label: 'Overview', items: [
+    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, show: everyone },
+    { id: 'executive', label: 'Executive Analytics', icon: TrendingUp, show: officer },
+  ] },
+  { label: 'Daily work', items: [
+    { id: 'workflow', label: 'Daily Workflow', icon: CheckSquare, show: team },
+    { id: 'approvals', label: 'Approval Queue', icon: ClipboardList, show: officer },
+    { id: 'alerts', label: 'Alerts Center', icon: Bell, show: everyone },
+    { id: 'calls', label: 'Call Tracking', icon: Phone, show: everyone },
+    { id: 'followups', label: 'Follow-Up Tracking', icon: CalendarCheck, show: everyone },
+  ] },
+  { label: 'Mothers', items: [
+    { id: 'patients', label: 'Patient Explorer', icon: Users, show: everyone },
+    { id: 'risk', label: 'Risk Factors', icon: Activity, show: everyone },
+    { id: 'delivery', label: 'Delivery Monitoring', icon: Baby, show: everyone },
+    { id: 'abortions', label: 'Abortions', icon: HeartCrack, show: everyone },
+  ] },
+  { label: 'Reporting', items: [
+    { id: 'phc', label: 'PHC Analytics', icon: BarChart2, show: everyone },
+    { id: 'validation', label: 'Data Validation', icon: ShieldCheck, show: everyone },
+    { id: 'reports', label: 'Reports & Exports', icon: FileText, show: everyone },
+  ] },
 ];
 
-const EXEC_SECTION = {
-  label: 'Executive',
-  items: [
-    { id: 'executive', label: 'Analytics', icon: TrendingUp, execOnly: true },
-  ],
-};
-
-const ROLE_COLOR_DARK = {
-  DMCHO: '#3B82F6', CHO: '#34D399',
-  HRT1: '#F472B6', HRT2: '#A78BFA', HRT3: '#60A5FA',
-  HRT4: '#FBBF24', HRT5: '#34D399', HRT6: '#F87171',
-  HRT7: '#C084FC', HRT8: '#FB923C',
-};
-
-const ROLE_BG = {
-  DMCHO: 'rgba(59,130,246,0.15)', CHO: 'rgba(52,211,153,0.15)',
-  HRT1: 'rgba(244,114,182,0.15)', HRT2: 'rgba(167,139,250,0.15)', HRT3: 'rgba(96,165,250,0.15)',
-  HRT4: 'rgba(251,191,36,0.15)',  HRT5: 'rgba(52,211,153,0.15)',  HRT6: 'rgba(248,113,113,0.15)',
-  HRT7: 'rgba(192,132,252,0.15)', HRT8: 'rgba(251,146,60,0.15)',
-};
-
-export default function Sidebar({ activePage, setActivePage, user, onLogout, stats, mobileOpen, onMobileClose }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
-
-  const roleColor       = ROLE_COLOR_DARK[user?.role] || '#3B82F6';
-  const roleBg          = ROLE_BG[user?.role] || 'rgba(37,99,235,0.15)';
-  const isExec          = user?.full_access === true;
-  const sections        = isExec ? [EXEC_SECTION, ...NAV_SECTIONS] : NAV_SECTIONS;
-  const activeNavAccent = dark ? '#3B82F6' : '#2563EB';
-
+export default function Sidebar({ activePage, setActivePage, user, onLogout, mobileOpen, onMobileClose }) {
+  const current = activePage === 'patient-profile' ? 'patients' : activePage;
   return (
     <>
-    {/* Mobile backdrop — only when drawer is open, never on desktop */}
-    {mobileOpen && (
-      <div
-        className="fixed inset-0 z-40 lg:hidden"
-        style={{ background: 'rgba(0,0,0,0.55)' }}
-        onClick={onMobileClose}
-      />
-    )}
-    <aside
-      className={`flex flex-col select-none print:hidden flex-shrink-0
-        fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 ease-out
-        ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
-        lg:static lg:translate-x-0 lg:transition-none`}
-      style={{
-        width: 248,
-        background: 'var(--ccmc-panel)',
-        borderRight: dark ? '1px solid var(--ccmc-border)' : '1px solid #E2E8F0',
-        boxShadow: dark ? 'none' : '2px 0 16px rgba(0,0,0,0.04)',
-      }}
-    >
-      {/* ── Brand ──────────────────────────────────────────────────────── */}
-      <div className="px-4 pt-5 pb-4 relative"
-        style={{ borderBottom: dark ? '1px solid var(--ccmc-border)' : '1px solid #F1F5F9' }}>
-
-        {/* Mobile close button */}
-        <button
-          onClick={onMobileClose}
-          className="absolute top-3 right-3 p-1.5 rounded-lg lg:hidden"
-          style={{ color: 'var(--ccmc-text-hint)' }}
-          aria-label="Close menu"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        {/* Logo + app name */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-11 h-11 rounded-xl overflow-hidden flex-shrink-0"
-            style={{
-              border: dark ? '1.5px solid rgba(37,99,235,0.35)' : '1.5px solid rgba(15,118,110,0.25)',
-              boxShadow: dark ? '0 2px 10px rgba(0,0,0,0.35)' : '0 2px 10px rgba(15,118,110,0.12)',
-            }}>
-            <img
-              src="/images/mother-baby.png"
-              alt="Maternal Health"
-              style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 10%' }}
-              onError={(e) => {
-                e.target.style.display = 'none';
-                e.target.parentElement.style.background = dark
-                  ? 'linear-gradient(135deg, #1E40AF, #2563EB)'
-                  : 'linear-gradient(135deg, #0F766E, #14B8A6)';
-                e.target.parentElement.style.display = 'flex';
-                e.target.parentElement.style.alignItems = 'center';
-                e.target.parentElement.style.justifyContent = 'center';
-                e.target.parentElement.innerHTML = '<svg viewBox="0 0 24 24" fill="none" style="width:20px;height:20px;stroke:white;stroke-width:1.8"><path d="M12 21C12 21 4 16 4 9.5C4 7 6 5 8.5 5C10 5 11.5 5.8 12 7C12.5 5.8 14 5 15.5 5C18 5 20 7 20 9.5C20 16 12 21 12 21Z" stroke-linejoin="round"/></svg>';
-              }}
-            />
-          </div>
-          <div>
-            <div className="text-[15px] font-bold leading-tight"
-              style={{ color: 'var(--ccmc-text)' }}>
-              CCMC Health
-            </div>
-            <div className="text-[11px] font-semibold mt-0.5"
-              style={{ color: dark ? 'var(--ccmc-text-hint)' : '#0F766E' }}>
-              {dark ? 'Maternal Tracker' : 'Maternal Intelligence'}
-            </div>
-          </div>
-        </div>
-
-        {/* User profile chip */}
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-          style={{
-            background: dark ? roleBg : 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)',
-            border: dark ? `1px solid ${roleColor}25` : 'none',
-            boxShadow: dark ? 'none' : '0 3px 14px rgba(15,118,110,0.28)',
-          }}>
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold flex-shrink-0"
-            style={{
-              background: dark
-                ? `linear-gradient(135deg, ${roleColor}CC, ${roleColor})`
-                : 'rgba(255,255,255,0.2)',
-              color: '#FFFFFF',
-            }}>
-            {user?.role?.slice(0, 2)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold truncate leading-tight"
-              style={{ color: dark ? 'var(--ccmc-text)' : '#FFFFFF' }}>
-              {user?.name}
-            </div>
-            <div className="text-[10px] font-bold mt-0.5"
-              style={{ color: dark ? roleColor : 'rgba(255,255,255,0.8)' }}>
-              {user?.role}
-            </div>
-          </div>
-          <div className="live-dot flex-shrink-0"
-            style={{ background: dark ? '#16A34A' : 'rgba(255,255,255,0.65)' }} />
-        </div>
-      </div>
-
-      {/* ── Quick stats strip ──────────────────────────────────────────── */}
-      {stats && (
-        <div className="px-4 py-3 grid grid-cols-2 gap-2"
-          style={{ borderBottom: dark ? '1px solid var(--ccmc-border)' : '1px solid #F1F5F9' }}>
-          <div className="rounded-lg px-3 py-2.5 text-center"
-            style={{
-              background: dark ? 'rgba(37,99,235,0.08)' : '#EFF6FF',
-              border: dark ? '1px solid rgba(37,99,235,0.16)' : '1px solid #BFDBFE',
-            }}>
-            <div className="text-[16px] font-bold leading-none"
-              style={{ color: dark ? 'var(--ccmc-text)' : '#1D4ED8' }}>
-              {stats.total_mothers?.toLocaleString() || '—'}
-            </div>
-            <div className="text-[10px] font-semibold mt-1.5 uppercase tracking-wider"
-              style={{ color: dark ? 'var(--ccmc-text-hint)' : '#3B82F6' }}>
-              Mothers
-            </div>
-          </div>
-          <div className="rounded-lg px-3 py-2.5 text-center"
-            style={{
-              background: dark ? 'rgba(217,119,6,0.08)' : '#FEF2F2',
-              border: dark ? '1px solid rgba(217,119,6,0.18)' : '1px solid #FECACA',
-            }}>
-            <div className="text-[16px] font-bold leading-none"
-              style={{ color: dark ? '#D97706' : '#EA580C' }}>
-              {stats.due_7_days?.toLocaleString() || '—'}
-            </div>
-            <div className="text-[10px] font-semibold mt-1.5 uppercase tracking-wider"
-              style={{ color: dark ? 'var(--ccmc-text-hint)' : '#EA580C' }}>
-              Due ≤7 Days
-            </div>
-          </div>
-        </div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden" style={{ background: 'var(--ccmc-modal-backdrop)' }} onClick={onMobileClose} />
       )}
-
-      {/* ── Navigation ─────────────────────────────────────────────────── */}
-      <nav className="flex-1 px-3 py-3 overflow-y-auto">
-        {sections.map((section) => {
-          const visibleItems = section.items.filter(({ hrtOnly, supervisorOnly, execOnly }) => {
-            const role = user?.role || '';
-            const isHRT = role.startsWith('HRT');
-            const isSupervisor = role === 'CHO' || role === 'DMCHO';
-            const isExecRole = user?.full_access === true;
-            if (hrtOnly && !isHRT) return false;
-            if (supervisorOnly && !isSupervisor && !isExecRole) return false;
-            if (execOnly && !isExecRole) return false;
-            return true;
-          });
-          if (visibleItems.length === 0) return null;
-          return (
-          <div key={section.label}>
-            <div className="nav-section-label">{section.label}</div>
-            <div className="space-y-1">
-              {visibleItems.map(({ id, label, icon: Icon, execOnly, hrtOnly, supervisorOnly }) => {
-                const isActive = activePage === id || (id === 'patients' && activePage === 'patient-profile');
-                const itemAccent = execOnly ? (dark ? '#34D399' : '#059669') : activeNavAccent;
-                return (
-                  <button
-                    key={id}
-                    onClick={() => setActivePage(id)}
-                    className={`nav-item ${isActive ? 'active' : ''}`}
-                    style={isActive ? { '--nav-accent': itemAccent } : {}}
-                  >
-                    <Icon
-                      className="w-[18px] h-[18px] flex-shrink-0"
-                      style={{ color: isActive ? itemAccent : 'inherit' }}
-                      strokeWidth={1.75}
-                    />
-                    <span className="flex-1 truncate">{label}</span>
-                    {execOnly && (
-                      <span className="chip flex-shrink-0"
-                        style={{
-                          background: dark ? 'rgba(52,211,153,0.12)' : '#DCFCE7',
-                          color: dark ? '#34D399' : '#15803D',
-                          border: dark ? '1px solid rgba(52,211,153,0.2)' : '1px solid #BBF7D0',
-                          fontSize: '10px', padding: '2px 7px',
-                        }}>
-                        EXEC
-                      </span>
-                    )}
-                    {isActive && !execOnly && (
-                      <ChevronRight className="w-3.5 h-3.5 flex-shrink-0"
-                        style={{ color: itemAccent, opacity: 0.6 }} />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          );
-        })}
-      </nav>
-
-      {/* ── Footer ─────────────────────────────────────────────────────── */}
-      <div className="p-3"
-        style={{ borderTop: dark ? '1px solid var(--ccmc-border)' : '1px solid #F1F5F9' }}>
-        <button
-          onClick={onLogout}
-          className="nav-item w-full"
-          style={{ color: dark ? '#DC2626' : '#DC2626' }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = dark ? 'rgba(220,38,38,0.08)' : '#FEF2F2';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'transparent';
-          }}
-        >
-          <LogOut className="w-[18px] h-[18px] flex-shrink-0" style={{ color: 'inherit' }} strokeWidth={1.75} />
-          <span>Sign Out</span>
-        </button>
-        <div className="text-center text-[10px] mt-2.5 font-medium"
-          style={{ color: 'var(--ccmc-text-hint)', opacity: dark ? 0.6 : 0.8 }}>
-          {dark ? 'CCMC · Maternal Health · 2026' : 'Coimbatore City Municipal Corp · 2026'}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col flex-shrink-0 print:hidden
+          transition-transform duration-200 ease-out lg:static lg:visible lg:translate-x-0 lg:transition-none
+          ${mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
+        style={{ background: 'var(--ccmc-panel)', borderRight: '1px solid var(--ccmc-border)' }}
+      >
+        <div className="h-16 px-4 flex items-center gap-3 flex-shrink-0" style={{ borderBottom: '1px solid var(--ccmc-border)' }}>
+          <span className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+            style={{ background: 'white', border: '1px solid var(--ccmc-border)' }}>
+            <img src="/images/ccmc-logo.png" alt="" className="w-8 h-8 object-contain" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold leading-tight">CCMC Health</span>
+            <span className="block text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>High Risk Mother Tracker</span>
+          </span>
+          <button onClick={onMobileClose} className="p-2 rounded-lg lg:hidden" aria-label="Close menu">
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      </div>
-    </aside>
+
+        <nav aria-label="Main menu" className="flex-1 px-3 pb-4 overflow-y-auto">
+          {NAV_SECTIONS.map(({ label, items }) => (
+            <div key={label}>
+              <div className="nav-section-label">{label}</div>
+              {items.filter((item) => item.show(user)).map(({ id, label: name, icon: Icon }) => (
+                <button key={id} onClick={() => setActivePage(id)} aria-current={current === id ? 'page' : undefined}
+                  className={`nav-item ${current === id ? 'active' : ''}`}>
+                  <Icon aria-hidden="true" className="w-[18px] h-[18px] flex-shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">{name}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="p-3 flex-shrink-0" style={{ borderTop: '1px solid var(--ccmc-border)' }}>
+          <div className="px-3 pb-2">
+            <div className="text-sm font-semibold truncate">{user.name}</div>
+            <div className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{user.role}</div>
+          </div>
+          <button onClick={onLogout} className="nav-item">
+            <LogOut aria-hidden="true" className="w-[18px] h-[18px] flex-shrink-0" strokeWidth={1.75} />
+            Sign out
+          </button>
+        </div>
+      </aside>
     </>
   );
 }

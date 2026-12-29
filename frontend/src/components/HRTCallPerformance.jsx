@@ -1,47 +1,42 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Dialog from './Dialog';
 import { Phone, RefreshCw, ChevronDown, ChevronUp, X, AlertTriangle, Calendar, BarChart2 } from 'lucide-react';
 import { apiFetch } from '../api';
-import { useTheme } from '../ThemeContext';
+import { useTheme } from '../theme';
 
 const API = '/api';
 
-const HRT_COLORS = {
-  HRT1: '#F472B6', HRT2: '#A78BFA', HRT3: '#60A5FA',
-  HRT4: '#FBBF24', HRT5: '#34D399', HRT6: '#F87171',
-  HRT7: '#C084FC', HRT8: '#FB923C',
-};
 
 const STAT_COLS = [
-  { key: 'total_mothers',     label: 'Assigned',    color: '#93C5FD', drillStatus: null },
-  { key: 'calls_attempted',   label: 'Attempted',   color: '#60A5FA', drillStatus: '' },
-  { key: 'calls_connected',   label: 'Connected',   color: '#16A34A', drillStatus: 'Connected' },
-  { key: 'no_response',       label: 'No Response', color: '#DC2626', drillStatus: 'No Response' },
-  { key: 'switched_off',      label: 'Switched Off',color: '#94A3B8', drillStatus: 'Switched Off' },
-  { key: 'wrong_number',      label: 'Wrong No.',   color: '#D97706', drillStatus: 'Wrong Number' },
-  { key: 'call_back_later',   label: 'Call Back',   color: '#60A5FA', drillStatus: 'Call Back Later' },
-  { key: 'followup_required', label: 'Follow-Up',   color: '#A78BFA', drillStatus: 'Follow-Up Required' },
-  { key: 'resolved',          label: 'Resolved',    color: '#34D399', drillStatus: 'Resolved' },
-  { key: 'calls_pending',     label: 'Pending',     color: '#64748B', drillStatus: 'Pending' },
-  { key: 'followups_due',     label: 'FU Due',      color: '#CA8A04', drillStatus: null },
+  { key: 'total_mothers',     label: 'Assigned',    color: 'var(--ccmc-info)', drillStatus: null },
+  { key: 'calls_attempted',   label: 'Attempted',   color: 'var(--ccmc-info)', drillStatus: '' },
+  { key: 'calls_connected',   label: 'Connected',   color: 'var(--ccmc-good)', drillStatus: 'Connected' },
+  { key: 'no_response',       label: 'No Response', color: 'var(--ccmc-critical)', drillStatus: 'No Response' },
+  { key: 'switched_off',      label: 'Switched Off',color: 'var(--ccmc-text-hint)', drillStatus: 'Switched Off' },
+  { key: 'wrong_number',      label: 'Wrong No.',   color: 'var(--ccmc-warning)', drillStatus: 'Wrong Number' },
+  { key: 'call_back_later',   label: 'Call Back',   color: 'var(--ccmc-info)', drillStatus: 'Call Back Later' },
+  { key: 'followup_required', label: 'Follow-Up',   color: 'var(--ccmc-info)', drillStatus: 'Follow-Up Required' },
+  { key: 'resolved',          label: 'Resolved',    color: 'var(--ccmc-good)', drillStatus: 'Resolved' },
+  { key: 'calls_pending',     label: 'Pending',     color: 'var(--ccmc-text-hint)', drillStatus: 'Pending' },
+  { key: 'followups_due',     label: 'FU Due',      color: 'var(--ccmc-warning)', drillStatus: null },
 ];
 
 const STATUS_COLORS = {
-  'Connected': '#16A34A', 'No Response': '#DC2626',
-  'Switched Off': '#94A3B8', 'Wrong Number': '#D97706',
-  'Call Back Later': '#60A5FA', 'Follow-Up Required': '#A78BFA',
-  'Resolved': '#34D399', 'Pending': '#64748B',
+  'Connected': 'var(--ccmc-good)', 'No Response': 'var(--ccmc-critical)',
+  'Switched Off': 'var(--ccmc-text-hint)', 'Wrong Number': 'var(--ccmc-warning)',
+  'Call Back Later': 'var(--ccmc-info)', 'Follow-Up Required': 'var(--ccmc-info)',
+  'Resolved': 'var(--ccmc-good)', 'Pending': 'var(--ccmc-text-hint)',
 };
 
 const NON_CONNECTED_KEYS = ['no_response', 'switched_off', 'wrong_number'];
 
 /* ── Drill-down modal ─────────────────────────────────────────────────────── */
-function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
+function DrillModal({ hrtCode, hrtName, status, date, role, onClose }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const p = new URLSearchParams({ role });
+    const p = new URLSearchParams();
     p.set('hrt', hrtCode);
     if (status) p.set('status', status);
     if (date)   p.set('date',   date);
@@ -53,19 +48,19 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
 
   return (
     <Dialog label="Call details" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
-      <div className="w-full max-w-5xl rounded-2xl flex flex-col" style={{ maxHeight: '88vh', background: 'var(--ccmc-panel)', border: `1px solid ${bright ? '#E2E8F0' : 'rgba(30,58,95,0.9)'}` }}>
-        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: bright ? '#E2E8F0' : 'rgba(30,58,95,0.7)' }}>
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}>
+      <div className="w-full max-w-5xl rounded-xl flex flex-col" style={{ maxHeight: '88vh', background: 'var(--ccmc-panel)', border: `1px solid ${'var(--ccmc-border)'}` }}>
+        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--ccmc-border)' }}>
           <div>
-            <h3 className="text-sm font-bold text-white">{hrtName} — {status || 'All Calls'}</h3>
-            <p className="text-[10px] text-slate-500 mt-0.5">{rows.length} mothers · {date || 'All dates'}</p>
+            <h3 className="text-sm font-semibold text-white">{hrtName} — {status || 'All Calls'}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">{rows.length} mothers · {date || 'All dates'}</p>
           </div>
           <button aria-label="Close" onClick={onClose}><X className="w-4 h-4 text-slate-400" /></button>
         </div>
         <div className="flex-1 overflow-auto">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="w-6 h-6 border-2 rounded-full animate-spin" style={{ borderColor: bright ? '#DBEAFE' : '#233754', borderTopColor: '#3B82F6' }} />
+              <div className="w-6 h-6 border-2 rounded-full animate-spin" style={{ borderColor: 'var(--ccmc-border)', borderTopColor: 'var(--ccmc-info)' }} />
             </div>
           ) : rows.length === 0 ? (
             <div className="text-center py-12 text-xs text-slate-500">No records found</div>
@@ -82,15 +77,15 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
                     <td className="text-xs text-slate-400">{r.phc_display}</td>
                     <td className="text-xs text-slate-400">{r.cell_no || '—'}</td>
                     <td>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                        style={{ background: `${STATUS_COLORS[r.call_status] || '#94A3B8'}18`, color: STATUS_COLORS[r.call_status] || '#94A3B8', border: `1px solid ${STATUS_COLORS[r.call_status] || '#94A3B8'}30` }}>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: `color-mix(in srgb, ${STATUS_COLORS[r.call_status] || 'var(--ccmc-text-hint)'} 9%, transparent)`, color: STATUS_COLORS[r.call_status] || 'var(--ccmc-text-hint)', border: `1px solid color-mix(in srgb, ${STATUS_COLORS[r.call_status] || 'var(--ccmc-border)'} 19%, transparent)` }}>
                         {r.call_status || 'Pending'}
                       </span>
                     </td>
-                    <td className="text-[10px] text-slate-400">{r.last_call_date || '—'}</td>
-                    <td className="text-[10px] text-slate-400">{r.caller_name || '—'}</td>
-                    <td><div className="text-[10px] text-slate-400 max-w-[140px] truncate">{r.remarks || '—'}</div></td>
-                    <td className="text-[10px] text-blue-300">{r.next_followup_date || '—'}</td>
+                    <td className="text-xs text-slate-400">{r.last_call_date || '—'}</td>
+                    <td className="text-xs text-slate-400">{r.caller_name || '—'}</td>
+                    <td><div className="text-xs text-slate-400 max-w-[140px] truncate">{r.remarks || '—'}</div></td>
+                    <td className="text-xs text-blue-300">{r.next_followup_date || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -103,8 +98,8 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
 }
 
 /* ── Weekly card for one HRT ─────────────────────────────────────────────── */
-function WeeklyCard({ hrt, maxDay, bright }) {
-  const color  = HRT_COLORS[hrt.hrt_code] || '#3B82F6';
+function WeeklyCard({ hrt, maxDay }) {
+  const color  = 'var(--ccmc-text-sec)';
   const todayD = hrt.daily.find(d => d.is_today);
   const ncToday = todayD ? todayD.not_connected : 0;
   const hasAlert = ncToday >= 5;
@@ -118,59 +113,56 @@ function WeeklyCard({ hrt, maxDay, bright }) {
   return (
     <div className="rounded-xl p-4"
       style={{
-        background: bright ? '#FFFFFF' : 'var(--ccmc-surface)',
+        background: 'var(--ccmc-panel)',
         border: hasAlert
-          ? '1px solid rgba(220,38,38,0.5)'
-          : bright ? `1px solid ${color}25` : `1px solid ${color}20`,
-        boxShadow: hasAlert
-          ? '0 0 0 2px rgba(220,38,38,0.12)'
-          : bright ? '0 1px 4px rgba(0,0,0,0.05)' : 'none',
+          ? '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)'
+          : `1px solid color-mix(in srgb, ${color} 15%, transparent)`,
       }}>
 
       {/* HRT header */}
       <div className="flex items-start justify-between gap-2 mb-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded"
-              style={{ background: `${color}20`, color }}>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded"
+              style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color }}>
               {hrt.hrt_code}
             </span>
-            <span className="text-[12px] font-bold" style={{ color: bright ? '#1E293B' : '#F1F5F9' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>
               {hrt.hrt_name}
             </span>
             {hasAlert && (
-              <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-                style={{ background: 'rgba(220,38,38,0.12)', color: '#DC2626' }}>
+              <span className="flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-full"
+                style={{ background: 'var(--ccmc-critical-bg)', color: 'var(--ccmc-critical)' }}>
                 <AlertTriangle className="w-2.5 h-2.5" /> {ncToday} missed today
               </span>
             )}
           </div>
-          <div className="text-[9px] mt-0.5" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+          <div className="text-xs mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
             {hrt.phcs.slice(0, 3).join(' · ')}{hrt.phcs.length > 3 ? ` +${hrt.phcs.length - 3}` : ''}
           </div>
         </div>
         {/* Week progress */}
         <div className="text-right flex-shrink-0">
-          <div className="text-[11px] font-bold" style={{ color }}>
+          <div className="text-xs font-semibold" style={{ color }}>
             {hrt.week_attempted + deoWeekConnected}{' '}
-            <span style={{ color: bright ? '#64748B' : '#94A3B8', fontWeight: 400 }}>calls</span>
+            <span style={{ color: 'var(--ccmc-text-hint)', fontWeight: 400 }}>calls</span>
           </div>
-          <div className="text-[9px]" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
-            <span style={{ color: '#16A34A' }}>{totalConnected}✓</span>
+          <div className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <span style={{ color: 'var(--ccmc-good)' }}>{totalConnected}✓</span>
             {' '}
-            <span style={{ color: '#DC2626' }}>{hrt.week_not_connected}✗</span>
+            <span style={{ color: 'var(--ccmc-critical)' }}>{hrt.week_not_connected}✗</span>
           </div>
         </div>
       </div>
 
       {/* Progress bar — weekly connected vs total mothers */}
       <div className="mb-3">
-        <div className="flex justify-between text-[9px] mb-1" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+        <div className="flex justify-between text-xs mb-1" style={{ color: 'var(--ccmc-text-hint)' }}>
           <span>Week: {totalConnected} connected of {hrt.total_mothers} assigned{deoWeekConnected > 0 ? ` (incl. ${deoWeekConnected} DEO)` : ''}</span>
           <span style={{ color }}>{pct}%</span>
         </div>
-        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: bright ? '#E2E8F0' : 'rgba(255,255,255,0.08)' }}>
-          <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(pct, 100)}%`, background: `linear-gradient(90deg, ${color}, ${color}aa)` }} />
+        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-surface2)' }}>
+          <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(pct, 100)}%`, background: `var(--ccmc-surface2)` }} />
         </div>
       </div>
 
@@ -192,45 +184,45 @@ function WeeklyCard({ hrt, maxDay, bright }) {
           return (
             <div key={d.date} className="flex flex-col items-center gap-0.5">
               {/* Day label */}
-              <div className="text-[8px] font-bold"
+              <div className="text-xs font-semibold"
                 style={{
-                  color: d.is_today ? color : (bright ? '#64748B' : '#94A3B8'),
+                  color: d.is_today ? color : 'var(--ccmc-text-hint)',
                   textDecoration: d.is_today ? 'underline' : 'none',
                 }}>
                 {d.day}
               </div>
               {/* Bar */}
               <div className="w-full flex flex-col-reverse justify-start overflow-hidden rounded"
-                style={{ height: 44, background: bright ? '#F1F5F9' : 'rgba(255,255,255,0.06)', position: 'relative' }}>
+                style={{ height: 44, background: 'var(--ccmc-surface)', position: 'relative' }}>
                 {d.is_future ? (
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[7px]" style={{ color: bright ? '#CBD5E1' : '#1E293B' }}>—</span>
+                    <span className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>—</span>
                   </div>
                 ) : effective === 0 ? (
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[8px]" style={{ color: bright ? '#CBD5E1' : '#94A3B8' }}>0</span>
+                    <span className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>0</span>
                   </div>
                 ) : (
                   <>
-                    {connH > 0  && <div style={{ height: connH,  background: isDeoBased ? '#06B6D4' : '#16A34A', width: '100%', flexShrink: 0 }} />}
-                    {otherH > 0 && <div style={{ height: otherH, background: '#60A5FA',                          width: '100%', flexShrink: 0 }} />}
-                    {ncH > 0    && <div style={{ height: ncH,    background: '#DC2626',                          width: '100%', flexShrink: 0 }} />}
+                    {connH > 0  && <div style={{ height: connH,  background: isDeoBased ? 'var(--ccmc-accent-fill)' : 'var(--ccmc-good)', width: '100%', flexShrink: 0 }} />}
+                    {otherH > 0 && <div style={{ height: otherH, background: 'var(--ccmc-accent-fill)',                          width: '100%', flexShrink: 0 }} />}
+                    {ncH > 0    && <div style={{ height: ncH,    background: 'var(--ccmc-critical)',                          width: '100%', flexShrink: 0 }} />}
                   </>
                 )}
               </div>
               {/* Attempt / DEO count */}
-              <div className="text-[8px] font-bold"
-                style={{ color: isDeoBased ? '#06B6D4' : (d.is_today ? color : (bright ? '#475569' : '#94A3B8')) }}>
+              <div className="text-xs font-semibold"
+                style={{ color: isDeoBased ? 'var(--ccmc-info)' : (d.is_today ? color : 'var(--ccmc-text-sec)') }}>
                 {d.is_future ? '' : effective}
               </div>
               {/* Connected / missed */}
               {!d.is_future && effective > 0 && (
-                <div className="text-[7px] leading-none text-center">
-                  <div style={{ color: isDeoBased ? '#06B6D4' : '#16A34A' }}>
+                <div className="text-xs leading-none text-center">
+                  <div style={{ color: isDeoBased ? 'var(--ccmc-info)' : 'var(--ccmc-good)' }}>
                     {isDeoBased ? effective : d.connected}✓
                   </div>
                   {!isDeoBased && d.not_connected > 0 && (
-                    <div style={{ color: '#DC2626' }}>{d.not_connected}✗</div>
+                    <div style={{ color: 'var(--ccmc-critical)' }}>{d.not_connected}✗</div>
                   )}
                 </div>
               )}
@@ -257,22 +249,20 @@ export default function HRTCallPerformance({ user, defaultDate }) {
   const [expanded, setExpanded] = useState(true);
 
   const loadDaily = useCallback(() => {
-    setLoading(true);
-    const p = new URLSearchParams({ role: user.role });
+    const p = new URLSearchParams();
     if (date) p.set('date', date);
     apiFetch(`${API}/hrt-call-performance?${p}`)
       .then(r => r.json())
       .then(d => { setData(d.hrts || []); setLoading(false); })
       .catch(() => setLoading(false));
-  }, [user.role, date]);
+  }, [date]);
 
   const loadWeekly = useCallback(() => {
-    setLoading(true);
-    apiFetch(`${API}/hrt-weekly-performance?role=${user.role}`)
+    apiFetch(`${API}/hrt-weekly-performance`)
       .then(r => r.json())
       .then(d => { setWeekly(d); setLoading(false); })
       .catch(() => setLoading(false));
-  }, [user.role]);
+  }, []);
 
   useEffect(() => {
     if (tab === 'daily')  loadDaily();
@@ -297,8 +287,8 @@ export default function HRTCallPerformance({ user, defaultDate }) {
     ))
   );
 
-  const panelBorder = bright ? '1px solid rgba(37,99,235,0.25)' : '1px solid rgba(59,130,246,0.35)';
-  const panelBg     = bright ? '#FFFFFF' : 'var(--ccmc-panel)';
+  const panelBorder = '1px solid var(--ccmc-info-bg)';
+  const panelBg     = 'var(--ccmc-panel)';
 
   return (
     <div className="rounded-xl overflow-hidden"
@@ -306,25 +296,25 @@ export default function HRTCallPerformance({ user, defaultDate }) {
 
       {/* ── Toolbar ───────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-5 py-3 border-b"
-        style={{ borderColor: bright ? '#E2E8F0' : 'rgba(30,58,95,0.7)' }}>
+        style={{ borderColor: 'var(--ccmc-border)' }}>
         <div className="flex items-center gap-3">
-          <Phone className="w-4 h-4" style={{ color: bright ? '#2563EB' : '#3B82F6' }} />
-          <h2 className="text-sm font-bold" style={{ color: bright ? '#1E293B' : '#F1F5F9' }}>
+          <Phone className="w-4 h-4" style={{ color: 'var(--ccmc-info)' }} />
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>
             HRT Call Performance
           </h2>
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded"
-            style={{ background: bright ? '#EFF6FF' : 'rgba(59,130,246,0.15)', color: bright ? '#2563EB' : '#3B82F6' }}>
+          <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
+            style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
             {data.some(h => h.deo_source) ? 'INCLUDES JUNE 2026 RECORDS' : 'APP RECORDS'}
           </span>
           {/* Daily/Weekly tabs */}
           <div className="flex rounded-lg overflow-hidden ml-2"
-            style={{ border: bright ? '1px solid #E2E8F0' : '1px solid rgba(30,58,95,0.6)' }}>
+            style={{ border: '1px solid var(--ccmc-border)' }}>
             {[['daily', BarChart2, 'Daily'], ['weekly', Calendar, 'Weekly']].map(([t, Icon, label]) => (
               <button key={t} onClick={() => setTab(t)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-all"
                 style={{
-                  background: tab === t ? (bright ? '#2563EB' : '#3B82F6') : 'transparent',
-                  color:      tab === t ? '#FFFFFF' : (bright ? '#64748B' : '#94A3B8'),
+                  background: tab === t ? 'var(--ccmc-accent-fill)' : 'transparent',
+                  color:      tab === t ? 'var(--ccmc-on-accent)' : 'var(--ccmc-text-hint)',
                 }}>
                 <Icon className="w-3 h-3" /> {label}
               </button>
@@ -337,24 +327,24 @@ export default function HRTCallPerformance({ user, defaultDate }) {
             <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)}
               className="px-2 py-1 rounded text-xs outline-none"
               style={{
-                background: bright ? '#F8FAFC' : 'rgba(15,23,42,0.8)',
-                border:     bright ? '1px solid #E2E8F0' : '1px solid rgba(30,58,95,0.7)',
-                color:      bright ? '#334155' : '#F1F5F9',
-                colorScheme: 'dark',
+                background: 'var(--ccmc-surface)',
+                border:     '1px solid var(--ccmc-border)',
+                color:      'var(--ccmc-text-sec)',
+                
               }} />
           )}
           {tab === 'weekly' && weekly.week_start && (
-            <span className="text-[10px]" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+            <span className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
               {weekly.week_start} → {weekly.week_end}
             </span>
           )}
-          <button aria-label="Refresh call figures" onClick={tab === 'daily' ? loadDaily : loadWeekly} disabled={loading}
+          <button aria-label="Refresh call figures" onClick={() => { setLoading(true); (tab === 'daily' ? loadDaily : loadWeekly)(); }} disabled={loading}
             className="p-1.5 rounded transition-all"
-            style={{ background: bright ? '#EFF6FF' : 'rgba(37,99,235,0.2)', color: bright ? '#2563EB' : '#3B82F6' }}>
+            style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button aria-label="Show or hide call figures" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="p-1.5 rounded"
-            style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+            style={{ color: 'var(--ccmc-text-hint)' }}>
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
@@ -369,13 +359,13 @@ export default function HRTCallPerformance({ user, defaultDate }) {
               {data.length > 0 && (
                 <div className="grid px-5 py-2.5 border-b gap-2"
                   style={{
-                    borderColor: bright ? '#F1F5F9' : 'rgba(30,58,95,0.5)',
+                    borderColor: 'var(--ccmc-border)',
                     gridTemplateColumns: `repeat(${STAT_COLS.length}, minmax(0,1fr))`,
                   }}>
                   {STAT_COLS.map(c => (
                     <div key={c.key} className="text-center">
-                      <div className="text-sm font-bold" style={{ color: c.color }}>{totals[c.key] ?? 0}</div>
-                      <div className="text-[8px] uppercase tracking-wide" style={{ color: bright ? '#64748B' : '#94A3B8' }}>{c.label}</div>
+                      <div className="text-sm font-semibold" style={{ color: c.color }}>{totals[c.key] ?? 0}</div>
+                      <div className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{c.label}</div>
                     </div>
                   ))}
                 </div>
@@ -386,53 +376,53 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                 {loading ? (
                   <div className="flex items-center justify-center py-8">
                     <div className="w-5 h-5 border-2 rounded-full animate-spin"
-                      style={{ borderColor: bright ? '#DBEAFE' : '#233754', borderTopColor: bright ? '#2563EB' : '#3B82F6' }} />
+                      style={{ borderColor: 'var(--ccmc-border)', borderTopColor: 'var(--ccmc-info)' }} />
                   </div>
                 ) : data.length === 0 ? (
-                  <div className="text-center py-8 text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                  <div className="text-center py-8 text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                     No call data for selected date
                   </div>
                 ) : (
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
-                      <tr style={{ borderBottom: bright ? '1px solid #F1F5F9' : '1px solid rgba(30,58,95,0.5)' }}>
-                        <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
-                          style={{ color: bright ? '#64748B' : '#94A3B8' }}>HRT</th>
-                        <th className="text-left px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider"
-                          style={{ color: bright ? '#64748B' : '#94A3B8' }}>PHCs</th>
+                      <tr style={{ borderBottom: '1px solid var(--ccmc-border)' }}>
+                        <th className="text-left px-4 py-2.5 text-xs font-semibold whitespace-nowrap"
+                          style={{ color: 'var(--ccmc-text-hint)' }}>HRT</th>
+                        <th className="text-left px-3 py-2.5 text-xs font-semibold"
+                          style={{ color: 'var(--ccmc-text-hint)' }}>PHCs</th>
                         {STAT_COLS.map(c => (
-                          <th key={c.key} className="text-center px-2 py-2.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap"
+                          <th key={c.key} className="text-center px-2 py-2.5 text-xs font-semibold whitespace-nowrap"
                             style={{ color: c.color }}>{c.label}</th>
                         ))}
-                        <th className="text-center px-2 py-2.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap"
-                          style={{ color: '#34D399' }}>DEO Calls</th>
-                        <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
-                          style={{ color: bright ? '#64748B' : '#94A3B8' }}>Last Call</th>
+                        <th className="text-center px-2 py-2.5 text-xs font-semibold whitespace-nowrap"
+                          style={{ color: 'var(--ccmc-good)' }}>DEO Calls</th>
+                        <th className="px-3 py-2.5 text-xs font-semibold whitespace-nowrap"
+                          style={{ color: 'var(--ccmc-text-hint)' }}>Last Call</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.map(hrt => {
-                        const hrtColor = HRT_COLORS[hrt.hrt_code] || '#3B82F6';
+                        const hrtColor = 'var(--ccmc-text-sec)';
                         const ncToday  = (hrt.no_response || 0) + (hrt.switched_off || 0) + (hrt.wrong_number || 0);
                         const hasAlert = ncToday >= 5;
                         return (
                           <tr key={hrt.hrt_code}
                             style={{
-                              borderBottom: bright ? '1px solid #F8FAFC' : '1px solid rgba(30,58,95,0.3)',
-                              background: hasAlert ? (bright ? 'rgba(220,38,38,0.04)' : 'rgba(220,38,38,0.04)') : 'transparent',
+                              borderBottom: '1px solid var(--ccmc-border)',
+                              background: hasAlert ? 'var(--ccmc-critical-bg)' : 'transparent',
                             }}
-                            onMouseEnter={e => e.currentTarget.style.background = bright ? '#F8FAFC' : 'rgba(37,99,235,0.05)'}
-                            onMouseLeave={e => e.currentTarget.style.background = hasAlert ? (bright ? 'rgba(220,38,38,0.04)' : 'rgba(220,38,38,0.04)') : 'transparent'}>
+                            onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-surface)'}
+                            onMouseLeave={e => e.currentTarget.style.background = hasAlert ? 'var(--ccmc-critical-bg)' : 'transparent'}>
 
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                                  style={{ background: `${hrtColor}20`, color: hrtColor }}>{hrt.hrt_code}</span>
+                                <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
+                                  style={{ background: `color-mix(in srgb, ${hrtColor} 13%, transparent)`, color: hrtColor }}>{hrt.hrt_code}</span>
                                 <span className="text-xs font-semibold whitespace-nowrap"
-                                  style={{ color: bright ? '#1E293B' : '#F1F5F9' }}>{hrt.hrt_name}</span>
+                                  style={{ color: 'var(--ccmc-text)' }}>{hrt.hrt_name}</span>
                                 {hasAlert && (
-                                  <span className="flex items-center gap-0.5 text-[9px] font-bold"
-                                    style={{ color: '#DC2626' }}>
+                                  <span className="flex items-center gap-0.5 text-xs font-semibold"
+                                    style={{ color: 'var(--ccmc-critical)' }}>
                                     <AlertTriangle className="w-2.5 h-2.5" /> {ncToday} missed
                                   </span>
                                 )}
@@ -440,7 +430,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                             </td>
 
                             <td className="px-3 py-3">
-                              <div className="text-[9px] max-w-[200px] leading-relaxed" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                              <div className="text-xs max-w-[200px] leading-relaxed" style={{ color: 'var(--ccmc-text-hint)' }}>
                                 {hrt.phcs.join(' · ')}
                               </div>
                             </td>
@@ -453,18 +443,18 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                                 <td key={c.key} className="px-2 py-3 text-center">
                                   {isDrillable ? (
                                     <button onClick={() => openDrill(hrt, c)}
-                                      className="text-sm font-bold px-2 py-0.5 rounded transition-all min-w-[32px]"
+                                      className="text-sm font-semibold px-2 py-0.5 rounded transition-all min-w-[32px]"
                                       style={{
-                                        color:      isNcCol && val >= 5 ? '#DC2626' : c.color,
-                                        background: isNcCol && val >= 5 ? 'rgba(220,38,38,0.12)' : `${c.color}12`,
+                                        color:      isNcCol && val >= 5 ? 'var(--ccmc-critical)' : c.color,
+                                        background: isNcCol && val >= 5 ? 'var(--ccmc-critical-bg)' : `color-mix(in srgb, ${c.color} 8%, transparent)`,
                                         fontWeight: isNcCol && val >= 5 ? 900 : 700,
                                       }}
-                                      onMouseEnter={e => { e.currentTarget.style.background = `${c.color}28`; e.currentTarget.style.transform = 'scale(1.1)'; }}
-                                      onMouseLeave={e => { e.currentTarget.style.background = isNcCol && val >= 5 ? 'rgba(220,38,38,0.12)' : `${c.color}12`; e.currentTarget.style.transform = 'scale(1)'; }}>
+                                      onMouseEnter={e => { e.currentTarget.style.background = `color-mix(in srgb, ${c.color} 16%, transparent)`; e.currentTarget.style.transform = 'scale(1.1)'; }}
+                                      onMouseLeave={e => { e.currentTarget.style.background = isNcCol && val >= 5 ? 'var(--ccmc-critical-bg)' : `color-mix(in srgb, ${c.color} 8%, transparent)`; e.currentTarget.style.transform = 'scale(1)'; }}>
                                       {val}
                                     </button>
                                   ) : (
-                                    <span className="text-sm font-bold" style={{ color: c.color }}>{val}</span>
+                                    <span className="text-sm font-semibold" style={{ color: c.color }}>{val}</span>
                                   )}
                                 </td>
                               );
@@ -472,16 +462,16 @@ export default function HRTCallPerformance({ user, defaultDate }) {
 
                             <td className="px-2 py-3 text-center">
                               {hrt.deo_calls != null ? (
-                                <span className="text-sm font-bold px-2 py-0.5 rounded"
-                                  style={{ background: 'rgba(52,211,153,0.12)', color: '#34D399' }}>
+                                <span className="text-sm font-semibold px-2 py-0.5 rounded"
+                                  style={{ background: 'var(--ccmc-good-bg)', color: 'var(--ccmc-good)' }}>
                                   {hrt.deo_calls}
                                 </span>
                               ) : (
-                                <span className="text-[10px]" style={{ color: bright ? '#CBD5E1' : '#94A3B8' }}>—</span>
+                                <span className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>—</span>
                               )}
                             </td>
                             <td className="px-3 py-3">
-                              <div className="text-[10px] whitespace-nowrap" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                              <div className="text-xs whitespace-nowrap" style={{ color: 'var(--ccmc-text-hint)' }}>
                                 {hrt.last_call_date
                                   ? <>{hrt.last_call_date}{hrt.last_call_time && <span className="ml-1">{hrt.last_call_time}</span>}</>
                                   : '—'}
@@ -503,22 +493,22 @@ export default function HRTCallPerformance({ user, defaultDate }) {
               {loading ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="w-6 h-6 border-2 rounded-full animate-spin"
-                    style={{ borderColor: bright ? '#DBEAFE' : '#233754', borderTopColor: bright ? '#2563EB' : '#3B82F6' }} />
+                    style={{ borderColor: 'var(--ccmc-border)', borderTopColor: 'var(--ccmc-info)' }} />
                 </div>
               ) : weekly.hrts.length === 0 ? (
-                <div className="text-center py-10 text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                <div className="text-center py-10 text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                   No weekly call data available
                 </div>
               ) : (
                 <>
                   {/* Legend */}
-                  <div className="flex items-center gap-4 mb-4 text-[10px]" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#16A34A' }} /> Connected</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#DC2626' }} /> Not Connected</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#60A5FA' }} /> Other</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#06B6D4' }} /> DEO-sourced (no system log)</span>
+                  <div className="flex items-center gap-4 mb-4 text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: 'var(--ccmc-good)' }} /> Connected</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: 'var(--ccmc-critical)' }} /> Not Connected</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: 'var(--ccmc-accent-fill)' }} /> Other</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: 'var(--ccmc-accent-fill)' }} /> DEO-sourced (no system log)</span>
                     <span className="flex items-center gap-1.5 ml-2">
-                      <AlertTriangle className="w-3 h-3" style={{ color: '#DC2626' }} />
+                      <AlertTriangle className="w-3 h-3" style={{ color: 'var(--ccmc-critical)' }} />
                       Red border = ≥5 missed calls today
                     </span>
                   </div>
@@ -531,24 +521,24 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                   {/* Weekly totals row */}
                   <div className="mt-4 rounded-xl px-5 py-3 flex flex-wrap gap-5"
                     style={{
-                      background: bright ? '#F0F9FF' : 'rgba(37,99,235,0.08)',
-                      border:     bright ? '1px solid #BFDBFE' : '1px solid rgba(37,99,235,0.25)',
+                      background: 'var(--ccmc-info-bg)',
+                      border:     '1px solid var(--ccmc-border)',
                     }}>
-                    <span className="text-[11px] font-bold" style={{ color: bright ? '#1D4ED8' : '#60A5FA' }}>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-info)' }}>
                       Week Totals (all HRTs)
                     </span>
                     {[
                       ['Total Calls', weekly.hrts.reduce((s, h) => {
                         const deo = h.daily.reduce((d2, d) => d2 + (d.attempted === 0 && d.deo_calls > 0 ? d.deo_calls : 0), 0);
                         return s + h.week_attempted + deo;
-                      }, 0), '#60A5FA'],
+                      }, 0), 'var(--ccmc-info)'],
                       ['Connected', weekly.hrts.reduce((s, h) => {
                         const deo = h.daily.reduce((d2, d) => d2 + (d.attempted === 0 && d.deo_calls > 0 ? d.deo_calls : 0), 0);
                         return s + h.week_connected + deo;
-                      }, 0), '#16A34A'],
-                      ['Not Connected', weekly.hrts.reduce((s, h) => s + h.week_not_connected, 0), '#DC2626'],
+                      }, 0), 'var(--ccmc-good)'],
+                      ['Not Connected', weekly.hrts.reduce((s, h) => s + h.week_not_connected, 0), 'var(--ccmc-critical)'],
                     ].map(([label, val, color]) => (
-                      <span key={label} className="text-[11px]" style={{ color: bright ? '#475569' : '#94A3B8' }}>
+                      <span key={label} className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>
                         {label}: <strong style={{ color }}>{val}</strong>
                       </span>
                     ))}

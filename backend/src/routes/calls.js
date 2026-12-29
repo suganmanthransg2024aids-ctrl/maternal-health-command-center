@@ -3,7 +3,7 @@ import { getData } from '../excelLoader.js';
 import {
   getCallsMap, getFollowupsMap, addCall, addFollowup, stableKey, histFor,
 } from '../store.js';
-import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
+import { filterByRole, findPatientFor, pageOf, groupBy, asyncRoute } from '../helpers.js';
 import { DEO_PERFORMANCE, deoCallsFor } from '../constants.js';
 import { timeStr, todayDate, todayStr as istToday } from '../clock.js';
 
@@ -54,7 +54,8 @@ router.get('/calls', (req, res) => {
   const statusCounts = {};
   for (const r of records) statusCounts[r.call_status] = (statusCounts[r.call_status] || 0) + 1;
 
-  res.json({ total: records.length, records: records.slice(0, 500), status_counts: statusCounts });
+  const { rows, ...position } = pageOf(records, req.query);
+  res.json({ ...position, records: rows, status_counts: statusCounts });
 });
 
 router.post('/calls/:uid', asyncRoute(async (req, res) => {
@@ -124,7 +125,8 @@ router.get('/followups', (req, res) => {
   const statusCounts = {};
   for (const r of records) statusCounts[r.followup_status] = (statusCounts[r.followup_status] || 0) + 1;
 
-  res.json({ total: records.length, records: records.slice(0, 500), status_counts: statusCounts });
+  const { rows, ...position } = pageOf(records, req.query);
+  res.json({ ...position, records: rows, status_counts: statusCounts });
 });
 
 router.post('/followups/:uid', asyncRoute(async (req, res) => {

@@ -4,9 +4,8 @@
   "description": "Coimbatore City Municipal Corporation - High Risk Mother Tracker",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#1e3a5f",
-  "orientation": "portrait",
+  "background_color": "#FAF9F5",
+  "theme_color": "#FAF9F5",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -21,21 +20,34 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["health", "medical"],
+  "categories": [
+    "health",
+    "medical"
+  ],
   "shortcuts": [
     {
       "name": "Daily Workflow",
       "short_name": "My Tasks",
       "description": "View today's tasks and log calls",
-      "url": "/?page=workflow",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "url": "/workflow",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Approval Queue",
       "short_name": "Approvals",
       "description": "Review HRT status updates",
-      "url": "/?page=approvals",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "url": "/approvals",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

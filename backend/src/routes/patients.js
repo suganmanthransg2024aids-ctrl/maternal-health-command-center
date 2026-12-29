@@ -6,14 +6,13 @@ import { PHC_MAP } from '../constants.js';
 import { getData } from '../excelLoader.js';
 import { getCanonicalFactors } from '../riskEngine.js';
 import { getCallsMap, getFollowupsMap, histFor, stableKey } from '../store.js';
-import { filterByRole, findPatientFor, groupBy, sortedCountBy } from '../helpers.js';
+import { filterByRole, findPatientFor, pageOf, groupBy, sortedCountBy } from '../helpers.js';
 import { runValidation } from '../validation.js';
 import { requireOfficer } from '../auth.js';
 import { todayStr } from '../clock.js';
 
 const router = Router();
 const between = (v, lo, hi) => v !== null && v !== undefined && v >= lo && v <= hi;
-const clampInt = (v, dflt, lo, hi) => Math.min(hi, Math.max(lo, parseInt(v, 10) || dflt));
 const countIf = (arr, pred) => arr.reduce((n, r) => n + (pred(r) ? 1 : 0), 0);
 
 router.get('/patients', (req, res) => {
@@ -23,8 +22,6 @@ router.get('/patients', (req, res) => {
   const search = String(req.query.search || '').trim().toLowerCase();
   const riskCat = req.query.risk_category || '';
   const riskFactor = String(req.query.risk_factor || '').trim();
-  const page = clampInt(req.query.page, 1, 1, 1e6);
-  const perPage = clampInt(req.query.per_page, 50, 1, 20000);
 
   let records = filterByRole(getData(), role);
   if (phc) records = records.filter((r) => r.phc_key === phc.toUpperCase());
@@ -38,9 +35,8 @@ router.get('/patients', (req, res) => {
       || r.phc_display.toLowerCase().includes(search));
   }
 
-  const total = records.length;
-  const pageRecords = records.slice((page - 1) * perPage, page * perPage);
-  res.json({ total, page, per_page: perPage, patients: pageRecords });
+  const { rows, ...position } = pageOf(records, req.query);
+  res.json({ ...position, patients: rows });
 });
 
 router.get('/patients/:uid', (req, res) => {

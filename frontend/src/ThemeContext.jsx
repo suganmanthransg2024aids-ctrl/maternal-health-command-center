@@ -1,11 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-
-export const ThemeContext = createContext({ theme: 'dark', toggleTheme: () => {} });
-export const useTheme = () => useContext(ThemeContext);
+import { useState, useEffect } from 'react';
+import { ThemeContext } from './theme';
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(
-    () => localStorage.getItem('ccmc_theme') || 'dark'
+    () => localStorage.getItem('ccmc_theme') || 'bright'
   );
 
   const toggleTheme = () => {

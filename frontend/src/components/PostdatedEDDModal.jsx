@@ -1,9 +1,8 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { pressable } from '../pressable';
 import Dialog from './Dialog';
 import { X, Search, AlertTriangle, ChevronUp, ChevronDown, Filter } from 'lucide-react';
 import { apiFetch } from '../api';
-import { useTheme } from '../ThemeContext';
 
 const API = '/api';
 
@@ -13,21 +12,30 @@ const CALL_BADGE = {
   'No Call':      { color: 'var(--ccmc-pill-neutral-text)', bg: 'var(--ccmc-pill-neutral-bg)' },
 };
 
-const BRIGHT_SHADE = { '#3B82F6': '#1D4ED8', '#DC2626': '#DC2626', '#FCA5A5': '#DC2626', '#FDBA74': '#C2410C', '#93C5FD': '#1D4ED8', '#94A3B8': '#475569', '#86EFAC': '#15803D' };
-function shade(hex, dark) { return dark ? hex : (BRIGHT_SHADE[hex] || hex); }
 
 function SortIcon({ col, sortCol, sortDir }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
   if (sortCol !== col) return <ChevronUp className="w-3 h-3 opacity-20" />;
   return sortDir === 'asc'
-    ? <ChevronUp className="w-3 h-3" style={{ color: shade('#3B82F6', dark) }} />
-    : <ChevronDown className="w-3 h-3" style={{ color: shade('#3B82F6', dark) }} />;
+    ? <ChevronUp className="w-3 h-3" style={{ color: 'var(--ccmc-info)' }} />
+    : <ChevronDown className="w-3 h-3" style={{ color: 'var(--ccmc-info)' }} />;
 }
 
-export default function PostdatedEDDModal({ user, onClose, openPatient }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
+function Th({ col, label, right, sortCol, sortDir, onSort }) {
+  return (
+  <th
+    aria-sort={sortCol === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    {...pressable(() => onSort(col), null)}
+    className={`px-3 py-2.5 text-xs font-semibold cursor-pointer select-none whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}
+    style={{ color: sortCol === col ? 'var(--ccmc-info)' : 'var(--ccmc-text-sec)', background: 'var(--ccmc-surface)', position: 'sticky', top: 0, zIndex: 1 }}
+  >
+    <span className="inline-flex items-center gap-1">
+      {label} <SortIcon col={col} sortCol={sortCol} sortDir={sortDir} />
+    </span>
+  </th>
+  );
+}
+
+export default function PostdatedEDDModal({ onClose, openPatient }) {
   const [mothers,  setMothers]  = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [search,   setSearch]   = useState('');
@@ -37,12 +45,11 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
   const [sortDir,  setSortDir]  = useState('desc');
 
   useEffect(() => {
-    setLoading(true);
-    apiFetch(`${API}/postdated-edd?role=${user.role}`)
+    apiFetch(`${API}/postdated-edd`)
       .then(r => r.json())
       .then(d => { setMothers(d.mothers || []); setLoading(false); })
       .catch(() => setLoading(false));
-  }, [user.role]);
+  }, []);
 
   const phcOptions  = useMemo(() => [...new Set(mothers.map(m => m.phc_display))].sort(), [mothers]);
   const hrtOptions  = useMemo(() => [...new Set(mothers.map(m => m.hrt_name))].sort(), [mothers]);
@@ -75,27 +82,15 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
     return list;
   }, [mothers, search, phcFilter, hrtFilter, sortCol, sortDir]);
 
-  const Th = ({ col, label, right }) => (
-    <th
-      {...pressable(() => toggleSort(col), null)}
-      className={`px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}
-      style={{ color: sortCol === col ? shade('#3B82F6', dark) : 'var(--ccmc-text-sec)', background: 'var(--ccmc-surface)', position: 'sticky', top: 0, zIndex: 1 }}
-    >
-      <span className="inline-flex items-center gap-1">
-        {label} <SortIcon col={col} sortCol={sortCol} sortDir={sortDir} />
-      </span>
-    </th>
-  );
 
   return (
     <Dialog label="Postdated EDD mothers" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(6px)' }}>
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}>
 
-      <div className="flex flex-col w-full max-w-7xl rounded-2xl overflow-hidden"
+      <div className="flex flex-col w-full max-w-7xl rounded-xl overflow-hidden"
         style={{
           background: 'var(--ccmc-bg)',
           border: '1px solid var(--ccmc-border)',
-          boxShadow: '0 32px 80px rgba(0,0,0,0.7)',
           maxHeight: '92vh',
         }}>
 
@@ -108,12 +103,12 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
               <AlertTriangle className="w-5 h-5" style={{ color: 'var(--ccmc-pill-critical-text)' }} />
             </div>
             <div>
-              <h2 className="text-sm font-bold" style={{ color: 'var(--ccmc-text)', fontFamily: 'Poppins,sans-serif' }}>
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)', }}>
                 Postdated EDD — Mothers
               </h2>
-              <p className="text-[10px] mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
                 Mothers whose Expected Delivery Date has passed but delivery is not yet recorded
-                {!loading && <span className="ml-2 font-bold" style={{ color: 'var(--ccmc-pill-critical-text)' }}>
+                {!loading && <span className="ml-2 font-semibold" style={{ color: 'var(--ccmc-pill-critical-text)' }}>
                   {filtered.length} of {mothers.length} mothers
                 </span>}
               </p>
@@ -121,8 +116,8 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
           </div>
           <button onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-lg transition-all"
-            style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)', border: '1px solid rgba(220,38,38,0.2)' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'rgba(220,38,38,0.18)'}
+            style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' }}
+            onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-critical-bg)'}
             onMouseLeave={e => e.currentTarget.style.background = 'var(--ccmc-pill-critical-bg)'}>
             <X className="w-4 h-4" />
           </button>
@@ -140,7 +135,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
               placeholder="Search by name, ID, mobile, PHC…"
               className="w-full pl-9 pr-3 py-2 rounded-lg text-xs outline-none"
               style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text)' }}
-              onFocus={e => e.target.style.borderColor = '#2563EB'}
+              onFocus={e => e.target.style.borderColor = 'var(--ccmc-info)'}
               onBlur={e  => e.target.style.borderColor = 'var(--ccmc-border)'}
             />
           </div>
@@ -165,8 +160,8 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
 
           {(search || phcFilter || hrtFilter) && (
             <button onClick={() => { setSearch(''); setPhcFilter(''); setHrtFilter(''); }}
-              className="px-2 py-2 rounded-lg text-[10px] font-semibold"
-              style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)', border: '1px solid rgba(220,38,38,0.2)' }}>
+              className="px-2 py-2 rounded-lg text-xs font-semibold"
+              style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' }}>
               Clear
             </button>
           )}
@@ -177,7 +172,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <div className="w-8 h-8 border-2 rounded-full animate-spin"
-                style={{ borderColor: 'var(--ccmc-border)', borderTopColor: shade('#DC2626', dark) }} />
+                style={{ borderColor: 'var(--ccmc-border)', borderTopColor: 'var(--ccmc-critical)' }} />
               <span className="ml-3 text-sm" style={{ color: 'var(--ccmc-text-hint)' }}>Loading postdated mothers…</span>
             </div>
           ) : filtered.length === 0 ? (
@@ -191,17 +186,17 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
-                  <Th col="rch_id"            label="#ID" />
-                  <Th col="mother_name"        label="Mother Name" />
-                  <Th col="cell_no"            label="Mobile" />
-                  <Th col="phc_display"        label="PHC" />
-                  <Th col="hrt_name"           label="HRT" />
-                  <Th col="hsc_name"           label="Staff Nurse / HSC" />
-                  <Th col="edd"                label="EDD" />
-                  <Th col="days_past_edd"      label="Days Past" right />
-                  <Th col="call_status"        label="Call Status" />
-                  <Th col="followup_status"    label="Follow-Up" />
-                  <Th col="last_followup_date" label="Last Follow-Up" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="rch_id"            label="#ID" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="mother_name"        label="Mother Name" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="cell_no"            label="Mobile" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="phc_display"        label="PHC" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="hrt_name"           label="HRT" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="hsc_name"           label="Staff Nurse / HSC" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="edd"                label="EDD" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="days_past_edd"      label="Days Past" right />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="call_status"        label="Call Status" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="followup_status"    label="Follow-Up" />
+                  <Th sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} col="last_followup_date" label="Last Follow-Up" />
                 </tr>
               </thead>
               <tbody>
@@ -212,15 +207,15 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
                       {...pressable(() => { openPatient(m.uid); }, null)}
                       className="cursor-pointer transition-all"
                       style={{
-                        background: idx % 2 === 0 ? 'transparent' : 'rgba(15,76,129,0.04)',
+                        background: idx % 2 === 0 ? 'transparent' : 'var(--ccmc-info-bg)',
                         borderBottom: '1px solid var(--ccmc-border)',
                       }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(37,99,235,0.08)'}
-                      onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'transparent' : 'rgba(15,76,129,0.04)'}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-info-bg)'}
+                      onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'transparent' : 'var(--ccmc-info-bg)'}
                     >
                       {/* ID */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px] font-mono" style={{ color: 'var(--ccmc-text-hint)' }}>
+                        <span className="text-xs font-mono" style={{ color: 'var(--ccmc-text-hint)' }}>
                           {m.rch_id || '—'}
                         </span>
                       </td>
@@ -231,7 +226,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
                           {m.mother_name || '—'}
                         </div>
                         {m.address && (
-                          <div className="text-[9px] truncate max-w-[160px]" style={{ color: 'var(--ccmc-text-hint)' }}>
+                          <div className="text-xs truncate max-w-[160px]" style={{ color: 'var(--ccmc-text-hint)' }}>
                             {m.address}
                           </div>
                         )}
@@ -239,40 +234,40 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
 
                       {/* Mobile */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px]" style={{ color: m.cell_no ? 'var(--ccmc-text-sec)' : shade('#DC2626', dark) }}>
+                        <span className="text-xs" style={{ color: m.cell_no ? 'var(--ccmc-text-sec)' : 'var(--ccmc-critical)' }}>
                           {m.cell_no || 'No Phone'}
                         </span>
                       </td>
 
                       {/* PHC */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px]" style={{ color: 'var(--ccmc-text-sec)' }}>{m.phc_display}</span>
+                        <span className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>{m.phc_display}</span>
                       </td>
 
                       {/* HRT */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
                           style={{ background: 'var(--ccmc-pill-info-bg)', color: 'var(--ccmc-pill-info-text)' }}>
                           {m.hrt_code}
                         </span>
-                        <span className="text-[9px] ml-1" style={{ color: 'var(--ccmc-text-hint)' }}>{m.hrt_name}</span>
+                        <span className="text-xs ml-1" style={{ color: 'var(--ccmc-text-hint)' }}>{m.hrt_name}</span>
                       </td>
 
                       {/* Staff Nurse / HSC */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px]" style={{ color: 'var(--ccmc-text-sec)' }}>
+                        <span className="text-xs" style={{ color: 'var(--ccmc-text-sec)' }}>
                           {m.hsc_name || '—'}
                         </span>
                       </td>
 
                       {/* EDD */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px] font-mono" style={{ color: 'var(--ccmc-pill-warning-text)' }}>{m.edd || '—'}</span>
+                        <span className="text-xs font-mono" style={{ color: 'var(--ccmc-pill-warning-text)' }}>{m.edd || '—'}</span>
                       </td>
 
                       {/* Days Past EDD */}
                       <td className="px-3 py-2.5 text-right">
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-full"
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
                           style={{
                             background: m.days_past_edd > 30 ? 'var(--ccmc-pill-critical-bg)' : 'var(--ccmc-pill-warning-bg)',
                             color:      m.days_past_edd > 30 ? 'var(--ccmc-pill-critical-text)' : 'var(--ccmc-pill-warning-text)',
@@ -284,25 +279,25 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
 
                       {/* Call Status */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
                           style={{ background: cb.bg, color: cb.color }}>
                           {m.call_status}
                         </span>
                         {m.last_call_date && (
-                          <div className="text-[8px] mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>{m.last_call_date}</div>
+                          <div className="text-xs mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>{m.last_call_date}</div>
                         )}
                       </td>
 
                       {/* Follow-Up */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[9px]" style={{ color: m.followup_status === 'No Follow-Up' ? shade('#94A3B8', dark) : shade('#86EFAC', dark) }}>
+                        <span className="text-xs" style={{ color: m.followup_status === 'No Follow-Up' ? 'var(--ccmc-text-hint)' : 'var(--ccmc-good)' }}>
                           {m.followup_status}
                         </span>
                       </td>
 
                       {/* Last Follow-Up Date */}
                       <td className="px-3 py-2.5">
-                        <span className="text-[10px] font-mono" style={{ color: 'var(--ccmc-text-hint)' }}>
+                        <span className="text-xs font-mono" style={{ color: 'var(--ccmc-text-hint)' }}>
                           {m.last_followup_date || '—'}
                         </span>
                       </td>
@@ -316,9 +311,9 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
 
         {/* ── Footer ── */}
         {!loading && filtered.length > 0 && (
-          <div className="flex items-center justify-between px-5 py-3 flex-shrink-0 text-[10px]"
+          <div className="flex items-center justify-between px-5 py-3 flex-shrink-0 text-xs"
             style={{ background: 'var(--ccmc-surface)', borderTop: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text-hint)' }}>
-            <span>Showing <b style={{ color: 'var(--ccmc-text)' }}>{filtered.length}</b> mothers · Sorted by <b style={{ color: shade('#3B82F6', dark) }}>{sortCol.replace(/_/g,' ')}</b> ({sortDir})</span>
+            <span>Showing <b style={{ color: 'var(--ccmc-text)' }}>{filtered.length}</b> mothers · Sorted by <b style={{ color: 'var(--ccmc-info)' }}>{sortCol.replace(/_/g,' ')}</b> ({sortDir})</span>
             <span>Click any row to view full patient details</span>
           </div>
         )}

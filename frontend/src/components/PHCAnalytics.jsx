@@ -1,71 +1,47 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { pressable } from '../pressable';
 import {
   RefreshCw, Brain, AlertTriangle,
   ChevronDown, ChevronUp, Search,
   Zap, ShieldAlert, CheckCircle, Phone, PhoneOff,
-  Baby, Clock, List,
+ List,
 } from 'lucide-react';
 import { apiFetch } from '../api';
-import { useTheme } from '../ThemeContext';
 
 const API = '/api';
 
-// Several accent colors below are pastel/light shades tuned for the dark
-// background — darken them for the bright theme so they stay legible as
-// text on white panels.
-const BRIGHT_SHADE = {
-  '#16A34A': '#16A34A', '#60A5FA': '#2563EB', '#CA8A04': '#B45309',
-  '#DC2626': '#DC2626', '#A78BFA': '#7C3AED', '#F87171': '#DC2626',
-  '#34D399': '#16A34A', '#D97706': '#EA580C', '#3B82F6': '#1D4ED8',
-  '#FCA5A5': '#DC2626', '#FDE68A': '#B45309', '#BAE6FD': '#1D4ED8',
-  '#FDBA74': '#C2410C', '#86EFAC': '#15803D',
-  '#F472B6': '#DB2777', '#FBBF24': '#B45309', '#C084FC': '#9333EA',
-  '#FB923C': '#EA580C',
-};
-function shade(hex, dark) { return dark ? hex : (BRIGHT_SHADE[hex] || hex); }
-function hrtColor(code, dark) { return shade(HRT_COLORS[code] || '#3B82F6', dark); }
 
-const HRT_COLORS = {
-  HRT1: '#F472B6', HRT2: '#A78BFA', HRT3: '#60A5FA',
-  HRT4: '#FBBF24', HRT5: '#34D399', HRT6: '#F87171',
-  HRT7: '#C084FC', HRT8: '#FB923C',
-};
 
 const GRADE_META = {
-  A: { color: '#16A34A', bg: 'rgba(22,163,74,0.12)',  border: 'rgba(22,163,74,0.3)',  label: 'Low Burden' },
-  B: { color: '#60A5FA', bg: 'rgba(96,165,250,0.12)', border: 'rgba(96,165,250,0.3)', label: 'Moderate' },
-  C: { color: '#CA8A04', bg: 'rgba(202,138,4,0.12)', border: 'rgba(202,138,4,0.3)', label: 'High' },
-  D: { color: '#DC2626', bg: 'rgba(220,38,38,0.12)',  border: 'rgba(220,38,38,0.3)',  label: 'Critical' },
+  A: { color: 'var(--ccmc-good)', bg: 'var(--ccmc-good-bg)',  border: 'color-mix(in srgb, var(--ccmc-good) 35%, transparent)',  label: 'Low Burden' },
+  B: { color: 'var(--ccmc-info)', bg: 'var(--ccmc-info-bg)', border: 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)', label: 'Moderate' },
+  C: { color: 'var(--ccmc-warning)', bg: 'var(--ccmc-warning-bg)', border: 'color-mix(in srgb, var(--ccmc-warning) 35%, transparent)', label: 'High' },
+  D: { color: 'var(--ccmc-critical)', bg: 'var(--ccmc-critical-bg)',  border: 'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)',  label: 'Critical' },
 };
 
 const ALERT_META = {
-  'Delivery Surge':      { color: '#A78BFA', bg: 'rgba(167,139,250,0.12)', icon: Zap },
-  'Intervention Needed': { color: '#CA8A04', bg: 'rgba(202,138,4,0.12)', icon: ShieldAlert },
-  'At-Risk':             { color: '#F87171', bg: 'rgba(248,113,113,0.12)', icon: AlertTriangle },
-  'Stable':              { color: '#34D399', bg: 'rgba(52,211,153,0.12)',  icon: CheckCircle },
+  'Delivery Surge':      { color: 'var(--ccmc-info)', bg: 'var(--ccmc-surface)', icon: Zap },
+  'Intervention Needed': { color: 'var(--ccmc-warning)', bg: 'var(--ccmc-warning-bg)', icon: ShieldAlert },
+  'At-Risk':             { color: 'var(--ccmc-critical)', bg: 'var(--ccmc-critical-bg)', icon: AlertTriangle },
+  'Stable':              { color: 'var(--ccmc-good)', bg: 'var(--ccmc-good-bg)',  icon: CheckCircle },
 };
 
 function GradeBadge({ grade }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
   const m = GRADE_META[grade] || GRADE_META.B;
   return (
-    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-black flex-shrink-0"
-      style={{ background: m.bg, border: `1px solid ${m.border}`, color: shade(m.color, dark) }}>
+    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-semibold flex-shrink-0"
+      style={{ background: m.bg, border: `1px solid ${m.border}`, color: m.color }}>
       {grade}
     </span>
   );
 }
 
 function AlertPill({ alert }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
   const m = ALERT_META[alert] || ALERT_META['Stable'];
   const Icon = m.icon;
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
-      style={{ background: m.bg, color: shade(m.color, dark) }}>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+      style={{ background: m.bg, color: m.color }}>
       <Icon className="w-3 h-3" />
       {alert}
     </span>
@@ -73,57 +49,50 @@ function AlertPill({ alert }) {
 }
 
 function ScoreBar({ score }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
-  const color = shade(score >= 60 ? '#DC2626' : score >= 40 ? '#CA8A04' : score >= 20 ? '#60A5FA' : '#16A34A', dark);
+  const color = (score >= 60 ? 'var(--ccmc-critical)' : score >= 40 ? 'var(--ccmc-warning)' : score >= 20 ? 'var(--ccmc-info)' : 'var(--ccmc-good)');
   return (
     <div className="flex items-center gap-2">
       <div className="flex-1 h-1.5 rounded-full" style={{ background: 'var(--ccmc-border-s)' }}>
         <div className="h-full rounded-full transition-all"
           style={{ width: `${score}%`, background: color }} />
       </div>
-      <span className="text-[10px] font-bold w-8 text-right" style={{ color }}>{score}</span>
+      <span className="text-xs font-semibold w-8 text-right" style={{ color }}>{score}</span>
     </div>
   );
 }
 
 const RISK_COLOR = {
-  'Critical':  '#DC2626',
-  'Very High': '#D97706',
-  'High':      '#CA8A04',
-  'Moderate':  '#60A5FA',
-  'Low':       '#16A34A',
+  'Critical':  'var(--ccmc-critical)',
+  'Very High': 'var(--ccmc-warning)',
+  'High':      'var(--ccmc-warning)',
+  'Moderate':  'var(--ccmc-info)',
+  'Low':       'var(--ccmc-good)',
 };
 
 function DaysChip({ days, delivered }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
-  if (delivered) return <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: 'rgba(22,163,74,0.15)', color: shade('#16A34A', dark) }}>Delivered</span>;
-  if (days === null || days === undefined) return <span className="text-slate-600 text-[10px]">—</span>;
-  if (days < 0)  return <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: 'rgba(220,38,38,0.15)', color: shade('#DC2626', dark) }}>Overdue {Math.abs(days)}d</span>;
-  if (days <= 7) return <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: 'rgba(167,139,250,0.15)', color: shade('#A78BFA', dark) }}>{days}d</span>;
-  if (days <= 30)return <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: 'rgba(202,138,4,0.1)', color: shade('#CA8A04', dark) }}>{days}d</span>;
-  return <span className="text-[10px] text-slate-400">{days}d</span>;
+  if (delivered) return <span className="text-xs font-semibold px-2 py-0.5 rounded" style={{ background: 'var(--ccmc-good-bg)', color: 'var(--ccmc-good)' }}>Delivered</span>;
+  if (days === null || days === undefined) return <span className="text-slate-600 text-xs">—</span>;
+  if (days < 0)  return <span className="text-xs font-semibold px-2 py-0.5 rounded" style={{ background: 'var(--ccmc-critical-bg)', color: 'var(--ccmc-critical)' }}>Overdue {Math.abs(days)}d</span>;
+  if (days <= 7) return <span className="text-xs font-semibold px-2 py-0.5 rounded" style={{ background: 'var(--ccmc-surface)', color: 'var(--ccmc-info)' }}>{days}d</span>;
+  if (days <= 30)return <span className="text-xs font-semibold px-2 py-0.5 rounded" style={{ background: 'var(--ccmc-warning-bg)', color: 'var(--ccmc-warning)' }}>{days}d</span>;
+  return <span className="text-xs text-slate-400">{days}d</span>;
 }
 
-function PHCCard({ p, expanded, onToggle, user, openPatient }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
-  const color  = shade(HRT_COLORS[p.hrt_code] || '#3B82F6', dark);
+function PHCCard({ p, expanded, onToggle, openPatient }) {
+  const color  = 'var(--ccmc-text-sec)';
   const grade  = GRADE_META[p.grade]    || GRADE_META.B;
   const [mothers,     setMothers]     = useState(null);
-  const [loadingM,    setLoadingM]    = useState(false);
+  const [loadingM,    setLoadingM]    = useState(true);
   const [search,      setSearch]      = useState('');
   const [motherTab,   setMotherTab]   = useState('all'); // all | overdue | due7 | nophone
 
   const loadMothers = useCallback(() => {
     if (mothers !== null) return;
-    setLoadingM(true);
-    apiFetch(`${API}/phc/${p.phc_key}/mothers?role=${user.role}`)
+    apiFetch(`${API}/phc/${p.phc_key}/mothers`)
       .then(r => r.json())
       .then(d => { setMothers(d); setLoadingM(false); })
       .catch(() => setLoadingM(false));
-  }, [p.phc_key, user.role, mothers]);
+  }, [p.phc_key, mothers]);
 
   useEffect(() => {
     if (expanded) loadMothers();
@@ -151,9 +120,9 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
         <GradeBadge grade={p.grade} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-bold truncate" style={{ color: 'var(--ccmc-text)' }}>{p.phc_display}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-              style={{ background: `${color}15`, color }}>
+            <span className="text-sm font-semibold truncate" style={{ color: 'var(--ccmc-text)' }}>{p.phc_display}</span>
+            <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
+              style={{ background: `color-mix(in srgb, ${color} 8%, transparent)`, color }}>
               {p.hrt_code} · {p.hrt_name}
             </span>
           </div>
@@ -162,8 +131,8 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
         <div className="flex items-center gap-3 flex-shrink-0">
           <AlertPill alert={p.alert} />
           <div className="text-right hidden sm:block">
-            <div className="text-sm font-bold" style={{ color: 'var(--ccmc-text)' }}>{p.total}</div>
-            <div className="text-[10px] text-slate-500">mothers</div>
+            <div className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>{p.total}</div>
+            <div className="text-xs text-slate-500">mothers</div>
           </div>
           <div className="text-slate-500">
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -178,15 +147,15 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
           {/* Stats row */}
           <div className="px-4 pt-3 pb-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'Risk %',   value: `${p.risk_pct}%`, color: shade(p.risk_pct > 50 ? '#DC2626' : p.risk_pct > 25 ? '#CA8A04' : '#16A34A', dark) },
-              { label: 'Due ≤7d',  value: p.due_soon,       color: p.due_soon >= 5 ? shade('#A78BFA', dark) : 'var(--ccmc-text-sec)' },
-              { label: 'No Phone', value: p.no_phone,       color: p.no_phone >= 5 ? shade('#CA8A04', dark) : 'var(--ccmc-text-sec)' },
-              { label: 'Overdue',  value: p.overdue,        color: p.overdue  >= 3 ? shade('#DC2626', dark) : 'var(--ccmc-text-sec)' },
+              { label: 'Risk %',   value: `${p.risk_pct}%`, color: (p.risk_pct > 50 ? 'var(--ccmc-critical)' : p.risk_pct > 25 ? 'var(--ccmc-warning)' : 'var(--ccmc-good)') },
+              { label: 'Due ≤7d',  value: p.due_soon,       color: p.due_soon >= 5 ? 'var(--ccmc-info)' : 'var(--ccmc-text-sec)' },
+              { label: 'No Phone', value: p.no_phone,       color: p.no_phone >= 5 ? 'var(--ccmc-warning)' : 'var(--ccmc-text-sec)' },
+              { label: 'Overdue',  value: p.overdue,        color: p.overdue  >= 3 ? 'var(--ccmc-critical)' : 'var(--ccmc-text-sec)' },
             ].map(s => (
               <div key={s.label} className="rounded-lg p-3 text-center"
                 style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)' }}>
-                <div className="text-lg font-black" style={{ color: s.color, fontFamily: 'Poppins,sans-serif' }}>{s.value}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">{s.label}</div>
+                <div className="text-lg font-semibold" style={{ color: s.color, }}>{s.value}</div>
+                <div className="text-xs text-slate-500 mt-0.5">{s.label}</div>
               </div>
             ))}
           </div>
@@ -196,11 +165,11 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
             {p.top_factors?.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {p.top_factors.map((f, i) => (
-                  <span key={i} className="px-2.5 py-1 rounded-lg text-[10px] font-semibold"
+                  <span key={i} className="px-2.5 py-1 rounded-lg text-xs font-semibold"
                     style={{
-                      background: i === 0 ? 'rgba(220,38,38,0.12)' : i === 1 ? 'rgba(202,138,4,0.12)' : 'rgba(96,165,250,0.12)',
-                      color:      i === 0 ? shade('#FCA5A5', dark) : i === 1 ? shade('#FDE68A', dark) : shade('#BAE6FD', dark),
-                      border:     `1px solid ${i === 0 ? 'rgba(220,38,38,0.25)' : i === 1 ? 'rgba(202,138,4,0.25)' : 'rgba(96,165,250,0.25)'}`,
+                      background: i === 0 ? 'var(--ccmc-critical-bg)' : i === 1 ? 'var(--ccmc-warning-bg)' : 'var(--ccmc-info-bg)',
+                      color:      i === 0 ? 'var(--ccmc-critical)' : i === 1 ? 'var(--ccmc-warning)' : 'var(--ccmc-info)',
+                      border:     `1px solid ${i === 0 ? 'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' : i === 1 ? 'color-mix(in srgb, var(--ccmc-warning) 35%, transparent)' : 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)'}`,
                     }}>
                     #{i + 1} {f.name} ({f.count})
                   </span>
@@ -209,8 +178,8 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
             )}
             <div className="rounded-lg p-3" style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)' }}>
               <div className="flex items-center gap-2 mb-1.5">
-                <Brain className="w-3.5 h-3.5" style={{ color: shade('#60A5FA', dark) }} />
-                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: shade('#60A5FA', dark) }}>AI Summary</span>
+                <Brain className="w-3.5 h-3.5" style={{ color: 'var(--ccmc-info)' }} />
+                <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-info)' }}>Summary</span>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--ccmc-text-sec)' }}>{p.summary}</p>
             </div>
@@ -222,8 +191,8 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
             <div className="flex items-center justify-between px-4 py-2.5 flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <List className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-xs font-bold" style={{ color: 'var(--ccmc-text)' }}>All Mothers</span>
-                {mothers && <span className="text-[10px] text-slate-500">({filteredMothers.length} / {mothers.length})</span>}
+                <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>All Mothers</span>
+                {mothers && <span className="text-xs text-slate-500">({filteredMothers.length} / {mothers.length})</span>}
               </div>
               {/* Filter tabs */}
               <div className="flex gap-1.5 flex-wrap">
@@ -234,11 +203,11 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
                   { id: 'nophone', label: '📵 No Phone' },
                 ].map(t => (
                   <button key={t.id} onClick={() => setMotherTab(t.id)}
-                    className="px-2 py-0.5 rounded text-[10px] font-bold"
+                    className="px-2 py-0.5 rounded text-xs font-semibold"
                     style={{
                       background: motherTab === t.id ? 'var(--ccmc-pill-info-bg)' : 'transparent',
                       color:      motherTab === t.id ? 'var(--ccmc-pill-info-text)' : 'var(--ccmc-text-hint)',
-                      border:     `1px solid ${motherTab === t.id ? 'rgba(37,99,235,0.4)' : 'var(--ccmc-border)'}`,
+                      border:     `1px solid ${motherTab === t.id ? 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)' : 'var(--ccmc-border)'}`,
                     }}>
                     {t.label}
                   </button>
@@ -263,15 +232,15 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
             {/* Table */}
             {loadingM ? (
               <div className="flex items-center justify-center py-8">
-                <div className="w-6 h-6 border-2 rounded-full animate-spin" style={{ borderColor: 'var(--ccmc-border-s)', borderTopColor: '#3B82F6' }} />
+                <div className="w-6 h-6 border-2 rounded-full animate-spin" style={{ borderColor: 'var(--ccmc-border-s)', borderTopColor: 'var(--ccmc-info)' }} />
               </div>
             ) : (
               <div className="overflow-x-auto" style={{ maxHeight: '420px', overflowY: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                   <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                     <tr style={{ background: 'var(--ccmc-surface)', borderBottom: '1px solid var(--ccmc-border)' }}>
                       {['#', 'Name', 'Phone', 'EDD', 'Days', 'Hb', 'Weeks', 'Risk', 'Last Visit'].map(h => (
-                        <th key={h} style={{ padding: '7px 10px', textAlign: 'left', color: 'var(--ccmc-text-hint)', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', whiteSpace: 'nowrap', fontSize: '10px' }}>
+                        <th key={h} style={{ padding: '7px 10px', textAlign: 'left', color: 'var(--ccmc-text-hint)', fontWeight: 600, whiteSpace: 'nowrap', fontSize: 12 }}>
                           {h}
                         </th>
                       ))}
@@ -279,15 +248,15 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
                   </thead>
                   <tbody>
                     {filteredMothers.length === 0 ? (
-                      <tr><td colSpan={9} style={{ padding: '16px', textAlign: 'center', color: 'var(--ccmc-text-hint)', fontSize: '11px' }}>No records match</td></tr>
+                      <tr><td colSpan={9} style={{ padding: '16px', textAlign: 'center', color: 'var(--ccmc-text-hint)', fontSize: 12 }}>No records match</td></tr>
                     ) : filteredMothers.map((m, i) => {
-                      const riskColor = shade(RISK_COLOR[m.risk_category] || '#64748B', dark);
+                      const riskColor = RISK_COLOR[m.risk_category] || 'var(--ccmc-text-hint)';
                       const rowBg = m.is_delivered
-                        ? 'rgba(22,163,74,0.04)'
+                        ? 'var(--ccmc-good-bg)'
                         : m.days_to_edd !== null && m.days_to_edd < 0
-                          ? 'rgba(220,38,38,0.06)'
+                          ? 'var(--ccmc-critical-bg)'
                           : m.days_to_edd !== null && m.days_to_edd <= 7
-                            ? 'rgba(167,139,250,0.06)'
+                            ? 'var(--ccmc-surface)'
                             : 'transparent';
                       return (
                         <tr key={m.uid}
@@ -305,7 +274,7 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
                                 <Phone style={{ width: 10, height: 10 }} />{m.cell_no}
                               </span>
                             ) : (
-                              <span style={{ color: shade('#CA8A04', dark), display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <span style={{ color: 'var(--ccmc-warning)', display: 'flex', alignItems: 'center', gap: 4 }}>
                                 <PhoneOff style={{ width: 10, height: 10 }} />No phone
                               </span>
                             )}
@@ -316,14 +285,14 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
                           <td style={{ padding: '6px 10px', whiteSpace: 'nowrap' }}>
                             <DaysChip days={m.days_to_edd} delivered={m.is_delivered} />
                           </td>
-                          <td style={{ padding: '6px 10px', color: 'var(--ccmc-text)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                          <td style={{ padding: '6px 10px', color: 'var(--ccmc-text)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                             {m.hb || '—'}
                           </td>
                           <td style={{ padding: '6px 10px', color: 'var(--ccmc-text-sec)', fontVariantNumeric: 'tabular-nums' }}>
                             {m.weeks || '—'}
                           </td>
                           <td style={{ padding: '6px 10px', whiteSpace: 'nowrap' }}>
-                            <span style={{ color: riskColor, fontWeight: 700, fontSize: 10 }}>
+                            <span style={{ color: riskColor, fontWeight: 600, fontSize: 12 }}>
                               {m.risk_category || '—'}
                             </span>
                           </td>
@@ -344,9 +313,7 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
   );
 }
 
-export default function PHCAnalytics({ user, openPatient }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
+export default function PHCAnalytics({ user, openPatient, refreshTrigger }) {
   const [insights,   setInsights]   = useState([]);
   const [basicData,  setBasicData]  = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -355,17 +322,16 @@ export default function PHCAnalytics({ user, openPatient }) {
   const [expanded,   setExpanded]   = useState({});
   const [tab,        setTab]        = useState('ai');  // 'ai' | 'table'
 
-  const load = () => {
-    setLoading(true);
+  const load = useCallback(() => {
     Promise.all([
-      apiFetch(`${API}/phc/ai-insights?role=${user.role}`).then(r => r.json()),
-      apiFetch(`${API}/phc-analytics?role=${user.role}`).then(r => r.json()),
+      apiFetch(`${API}/phc/ai-insights`).then(r => r.json()),
+      apiFetch(`${API}/phc-analytics`).then(r => r.json()),
     ])
       .then(([ai, basic]) => { setInsights(ai); setBasicData(basic); setLoading(false); })
       .catch(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { load(); }, [user.role]);
+  useEffect(() => { load(); }, [load, refreshTrigger]);
 
   const toggleExpand = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
 
@@ -403,17 +369,15 @@ export default function PHCAnalytics({ user, openPatient }) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title flex items-center gap-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
-            <Brain className="w-5 h-5" style={{ color: shade('#60A5FA', dark) }} />
-            AI PHC Analytics
+          <h1 className="page-title flex items-center gap-2">
+            <Brain className="w-5 h-5" style={{ color: 'var(--ccmc-info)' }} />
+            PHC Analytics
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            {filtered.length} PHC / UPHCs · {totalMothers.toLocaleString()} mothers · AI risk scoring active
+            {filtered.length} PHC / UPHCs · {totalMothers.toLocaleString()} mothers · graded by fixed rules
           </p>
         </div>
-        <button onClick={load} disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold"
-          style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid rgba(37,99,235,0.4)', color: 'var(--ccmc-pill-info-text)' }}>
+        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </button>
@@ -424,11 +388,11 @@ export default function PHCAnalytics({ user, openPatient }) {
         {Object.entries(GRADE_META).map(([g, m]) => (
           <div key={g} className="rounded-xl p-3 text-center"
             style={{ background: m.bg, border: `1px solid ${m.border}` }}>
-            <div className="text-2xl font-black" style={{ color: shade(m.color, dark), fontFamily: 'Poppins,sans-serif' }}>
+            <div className="text-2xl font-semibold" style={{ color: m.color, }}>
               {gradeCount[g]}
             </div>
-            <div className="text-[10px] font-bold mt-0.5" style={{ color: shade(m.color, dark) }}>Grade {g}</div>
-            <div className="text-[10px] text-slate-500">{m.label}</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: m.color }}>Grade {g}</div>
+            <div className="text-xs text-slate-500">{m.label}</div>
           </div>
         ))}
       </div>
@@ -436,11 +400,11 @@ export default function PHCAnalytics({ user, openPatient }) {
       {/* Top 3 At-Risk PHCs */}
       {top3.length > 0 && (
         <div className="rounded-xl p-4"
-          style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(220,38,38,0.2)' }}>
+          style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' }}>
           <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle className="w-4 h-4" style={{ color: shade('#DC2626', dark) }} />
-            <span className="text-sm font-bold" style={{ color: 'var(--ccmc-pill-critical-text)' }}>Top 3 Priority PHCs</span>
-            <span className="text-[10px] text-slate-600">· highest AI risk scores</span>
+            <AlertTriangle className="w-4 h-4" style={{ color: 'var(--ccmc-critical)' }} />
+            <span className="text-sm font-semibold" style={{ color: 'var(--ccmc-pill-critical-text)' }}>Top 3 Priority PHCs</span>
+            <span className="text-xs text-slate-600">· highest scores</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {top3.map((p, i) => {
@@ -449,18 +413,18 @@ export default function PHCAnalytics({ user, openPatient }) {
                 <div key={p.phc_key} className="rounded-lg p-3"
                   style={{ background: 'var(--ccmc-surface)', border: `1px solid ${grade.border}` }}>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-black" style={{ color: shade('#DC2626', dark) }}>#{i + 1}</span>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-critical)' }}>#{i + 1}</span>
                     <GradeBadge grade={p.grade} />
-                    <span className="text-xs font-bold truncate" style={{ color: 'var(--ccmc-text)' }}>{p.phc_display}</span>
+                    <span className="text-xs font-semibold truncate" style={{ color: 'var(--ccmc-text)' }}>{p.phc_display}</span>
                   </div>
                   <AlertPill alert={p.alert} />
                   <div className="mt-2">
                     <ScoreBar score={p.risk_score} />
                   </div>
-                  <div className="flex gap-3 mt-2 text-[10px] text-slate-500">
-                    <span style={{ color: shade('#A78BFA', dark) }}>{p.due_soon} due soon</span>
-                    <span style={{ color: shade('#F87171', dark) }}>{p.risk_pct}% risk</span>
-                    {p.no_phone > 0 && <span style={{ color: shade('#CA8A04', dark) }}>{p.no_phone} no phone</span>}
+                  <div className="flex gap-3 mt-2 text-xs text-slate-500">
+                    <span style={{ color: 'var(--ccmc-info)' }}>{p.due_soon} due soon</span>
+                    <span style={{ color: 'var(--ccmc-critical)' }}>{p.risk_pct}% risk</span>
+                    {p.no_phone > 0 && <span style={{ color: 'var(--ccmc-warning)' }}>{p.no_phone} no phone</span>}
                   </div>
                 </div>
               );
@@ -472,27 +436,27 @@ export default function PHCAnalytics({ user, openPatient }) {
       {/* HRT Summary cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {hrtSummary.map(h => {
-          const color = hrtColor(h.hrt_code, dark);
+          const color = 'var(--ccmc-text-sec)';
           return (
             <div key={h.hrt_code}
               {...pressable(() => setFilterHRT(filterHRT === h.hrt_code ? '' : h.hrt_code))}
               className="rounded-xl p-4 cursor-pointer transition-all"
               style={{
-                background: filterHRT === h.hrt_code ? `${color}10` : 'var(--ccmc-panel)',
-                border: `1px solid ${filterHRT === h.hrt_code ? `${color}40` : 'var(--ccmc-border)'}`,
+                background: filterHRT === h.hrt_code ? `color-mix(in srgb, ${color} 8%, transparent)` : 'var(--ccmc-panel)',
+                border: `1px solid ${filterHRT === h.hrt_code ? `color-mix(in srgb, ${color} 25%, transparent)` : 'var(--ccmc-border)'}`,
               }}>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-bold text-white"
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold text-white"
                   style={{ background: color }}>{h.hrt_code.slice(-1)}</div>
                 <div>
-                  <div className="text-xs font-bold" style={{ color: 'var(--ccmc-text)' }}>{h.hrt_code}</div>
-                  <div className="text-[10px] text-slate-500">{h.hrt_name}</div>
+                  <div className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>{h.hrt_code}</div>
+                  <div className="text-xs text-slate-500">{h.hrt_name}</div>
                 </div>
               </div>
-              <div className="text-xl font-bold" style={{ color }}>{h.total.toLocaleString()}</div>
-              <div className="text-[10px] text-slate-500 mt-1">
+              <div className="text-xl font-semibold" style={{ color }}>{h.total.toLocaleString()}</div>
+              <div className="text-xs text-slate-500 mt-1">
                 {h.phcs.length} PHC{h.phcs.length !== 1 ? 's' : ''} ·
-                <span style={{ color: shade('#A78BFA', dark) }}> {h.due_soon} due soon</span>
+                <span style={{ color: 'var(--ccmc-info)' }}> {h.due_soon} due soon</span>
               </div>
               <div className="mt-2 h-1 rounded-full" style={{ background: 'var(--ccmc-border-s)' }}>
                 <div className="h-full rounded-full"
@@ -506,28 +470,28 @@ export default function PHCAnalytics({ user, openPatient }) {
       {/* View tabs */}
       <div className="flex items-center gap-2">
         {[
-          { id: 'ai',    label: 'AI Insights' },
+          { id: 'ai',    label: 'Summaries' },
           { id: 'table', label: 'Table View' },
         ].map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold"
             style={{
               background: tab === t.id ? 'var(--ccmc-pill-info-bg)' : 'transparent',
               color:      tab === t.id ? 'var(--ccmc-pill-info-text)' : 'var(--ccmc-text-hint)',
-              border:     `1px solid ${tab === t.id ? 'rgba(37,99,235,0.4)' : 'var(--ccmc-border)'}`,
+              border:     `1px solid ${tab === t.id ? 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)' : 'var(--ccmc-border)'}`,
             }}>
             {t.label}
           </button>
         ))}
         <div className="flex-1" />
-        <span className="text-[10px] text-slate-500">Sort:</span>
+        <span className="text-xs text-slate-500">Sort:</span>
         {['risk_score', 'total', 'due_soon', 'no_phone'].map(s => (
           <button key={s} onClick={() => setSortBy(s)}
-            className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider"
+            className="px-2.5 py-1 rounded-lg text-xs font-semibold"
             style={{
               background: sortBy === s ? 'var(--ccmc-pill-info-bg)' : 'transparent',
               color:      sortBy === s ? 'var(--ccmc-pill-info-text)' : 'var(--ccmc-text-hint)',
-              border:     `1px solid ${sortBy === s ? 'rgba(37,99,235,0.4)' : 'var(--ccmc-border)'}`,
+              border:     `1px solid ${sortBy === s ? 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)' : 'var(--ccmc-border)'}`,
             }}>
             {s.replace('_', ' ')}
           </button>
@@ -537,7 +501,7 @@ export default function PHCAnalytics({ user, openPatient }) {
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <div className="w-8 h-8 border-2 rounded-full animate-spin"
-            style={{ borderColor: 'var(--ccmc-border-s)', borderTopColor: '#3B82F6' }} />
+            style={{ borderColor: 'var(--ccmc-border-s)', borderTopColor: 'var(--ccmc-info)' }} />
         </div>
       ) : tab === 'ai' ? (
         /* AI Cards view */
@@ -558,7 +522,7 @@ export default function PHCAnalytics({ user, openPatient }) {
         <div className="rounded-xl overflow-hidden"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <div className="px-5 py-3 border-b" style={{ borderColor: 'var(--ccmc-border)' }}>
-            <h2 className="text-sm font-bold" style={{ color: 'var(--ccmc-text)' }}>Detailed PHC Table</h2>
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>Detailed PHC Table</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="data-table">
@@ -576,33 +540,33 @@ export default function PHCAnalytics({ user, openPatient }) {
               </thead>
               <tbody>
                 {filtered.map(p => {
-                  const hc = hrtColor(p.hrt_code, dark);
+                  const hc = 'var(--ccmc-text-sec)';
                   return (
                   <tr key={p.phc_key}>
                     <td><GradeBadge grade={p.grade} /></td>
                     <td className="font-semibold" style={{ color: 'var(--ccmc-text)' }}>{p.phc_display}</td>
                     <td>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                        style={{ background: `${hc}15`, color: hc }}>
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
+                        style={{ background: `color-mix(in srgb, ${hc} 8%, transparent)`, color: hc }}>
                         {p.hrt_code}
                       </span>
                     </td>
                     <td className="text-right">
-                      <span className="font-bold" style={{
-                        color: shade(p.risk_score >= 60 ? '#DC2626' : p.risk_score >= 40 ? '#CA8A04' : p.risk_score >= 20 ? '#60A5FA' : '#16A34A', dark)
+                      <span className="font-semibold" style={{
+                        color: (p.risk_score >= 60 ? 'var(--ccmc-critical)' : p.risk_score >= 40 ? 'var(--ccmc-warning)' : p.risk_score >= 20 ? 'var(--ccmc-info)' : 'var(--ccmc-good)')
                       }}>{p.risk_score}</span>
                     </td>
-                    <td className="text-right font-bold" style={{ color: 'var(--ccmc-text)' }}>{p.total}</td>
+                    <td className="text-right font-semibold" style={{ color: 'var(--ccmc-text)' }}>{p.total}</td>
                     <td className="text-right">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
                         style={{
                           background: p.risk_pct > 50 ? 'var(--ccmc-pill-critical-bg)' : p.risk_pct > 25 ? 'var(--ccmc-pill-warning-bg)' : 'var(--ccmc-pill-success-bg)',
                           color:      p.risk_pct > 50 ? 'var(--ccmc-pill-critical-text)' : p.risk_pct > 25 ? 'var(--ccmc-pill-warning-text)' : 'var(--ccmc-pill-success-text)',
                         }}>{p.risk_pct}%</span>
                     </td>
-                    <td className="text-right" style={{ color: shade('#A78BFA', dark) }}>{p.due_soon}</td>
-                    <td className="text-right" style={{ color: shade('#CA8A04', dark) }}>{p.no_phone}</td>
-                    <td className="text-right" style={{ color: p.overdue > 0 ? shade('#DC2626', dark) : 'var(--ccmc-text-hint)' }}>{p.overdue}</td>
+                    <td className="text-right" style={{ color: 'var(--ccmc-info)' }}>{p.due_soon}</td>
+                    <td className="text-right" style={{ color: 'var(--ccmc-warning)' }}>{p.no_phone}</td>
+                    <td className="text-right" style={{ color: p.overdue > 0 ? 'var(--ccmc-critical)' : 'var(--ccmc-text-hint)' }}>{p.overdue}</td>
                     <td><AlertPill alert={p.alert} /></td>
                   </tr>
                   );

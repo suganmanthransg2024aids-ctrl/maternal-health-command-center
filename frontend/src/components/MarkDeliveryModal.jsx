@@ -1,13 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Dialog from './Dialog';
 import { X, Baby, HeartCrack, CheckCircle2, RotateCcw } from 'lucide-react';
-import { apiFetch } from '../api';
-import { useTheme } from '../ThemeContext';
+import { saveJson } from '../api';
 
 const API = '/api';
 
-const BRIGHT_SHADE = { '#16A34A': '#16A34A', '#F87171': '#DC2626', '#4ADE80': '#16A34A', '#FCA5A5': '#DC2626' };
-function shade(hex, dark) { return dark ? hex : (BRIGHT_SHADE[hex] || hex); }
 
 const DELIVERY_MODES = ['NVD', 'LSCS', 'Assisted', 'Other'];
 const ABORTION_TYPES = ['Spontaneous', 'MTP', 'Missed', 'Incomplete', 'Other'];
@@ -19,9 +16,7 @@ const ABORTION_TYPES = ['Spontaneous', 'MTP', 'Missed', 'Incomplete', 'Other'];
  * monitoring; aborted mothers flow into the Abortions page and leave all
  * due/AN lists.
  */
-export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
+export default function MarkDeliveryModal({ patient, onClose, onSaved }) {
   const today = new Date().toISOString().slice(0, 10);
   const [tab,     setTab]     = useState(patient?.is_aborted ? 'abortion' : 'delivery');
   const [date,    setDate]    = useState(today);
@@ -34,25 +29,16 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
 
   if (!patient) return null;
 
-  const accent = shade(tab === 'delivery' ? '#16A34A' : '#F87171', dark);
+  const accent = (tab === 'delivery' ? 'var(--ccmc-good)' : 'var(--ccmc-critical)');
 
   const post = async (path, body) => {
     setSaving(true);
     setError('');
     try {
-      const r = await apiFetch(`${API}/patients/${patient.uid}/${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body, marked_by: user?.role || '' }),
-      });
-      const d = await r.json();
-      if (!r.ok) { setError(d.error || 'Failed to save'); setSaving(false); return; }
-      if (onSaved) onSaved(d.patient);
+      const d = await saveJson(`${API}/patients/${patient.uid}/${path}`, body);
+      onSaved?.(d.patient);
       onClose();
-    } catch {
-      setError('Could not reach server');
-      setSaving(false);
-    }
+    } catch (e) { setError(e.message); setSaving(false); }
   };
 
   const save = () => {
@@ -76,7 +62,6 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
     background: 'var(--ccmc-surface)',
     border: '1px solid var(--ccmc-border)',
     color: 'var(--ccmc-text)',
-    colorScheme: dark ? 'dark' : 'light',
   };
 
   const typeOptions = tab === 'delivery' ? DELIVERY_MODES : ABORTION_TYPES;
@@ -85,21 +70,21 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
 
   return (
     <Dialog label="Pregnancy Outcome" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-      style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}
       onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl p-6"
-        style={{ background: 'var(--ccmc-panel)', border: `1px solid ${accent}55` }}
+      <div className="w-full max-w-md rounded-xl p-6"
+        style={{ background: 'var(--ccmc-panel)', border: `1px solid color-mix(in srgb, ${accent} 33%, transparent)` }}
         onClick={e => e.stopPropagation()}>
 
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ background: `${accent}22` }}>
+              style={{ background: `color-mix(in srgb, ${accent} 13%, transparent)` }}>
               {tab === 'delivery'
                 ? <Baby className="w-4 h-4" style={{ color: accent }} />
                 : <HeartCrack className="w-4 h-4" style={{ color: accent }} />}
             </div>
-            <h3 className="text-sm font-bold" style={{ color: 'var(--ccmc-text)' }}>
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>
               Pregnancy Outcome
             </h3>
           </div>
@@ -112,19 +97,19 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
         {/* Outcome type tabs */}
         <div className="grid grid-cols-2 gap-2 mb-4">
           <button onClick={() => setTab('delivery')}
-            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold transition-all"
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-all"
             style={{
               background: tab === 'delivery' ? 'var(--ccmc-pill-success-bg)' : 'var(--ccmc-surface)',
-              border: `1.5px solid ${tab === 'delivery' ? shade('#16A34A', dark) : 'var(--ccmc-border)'}`,
+              border: `1.5px solid ${tab === 'delivery' ? 'var(--ccmc-good)' : 'var(--ccmc-border)'}`,
               color: tab === 'delivery' ? 'var(--ccmc-pill-success-text)' : 'var(--ccmc-text-hint)',
             }}>
             <Baby className="w-3.5 h-3.5" /> Delivery
           </button>
           <button onClick={() => setTab('abortion')}
-            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold transition-all"
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-all"
             style={{
               background: tab === 'abortion' ? 'var(--ccmc-pill-critical-bg)' : 'var(--ccmc-surface)',
-              border: `1.5px solid ${tab === 'abortion' ? shade('#F87171', dark) : 'var(--ccmc-border)'}`,
+              border: `1.5px solid ${tab === 'abortion' ? 'var(--ccmc-critical)' : 'var(--ccmc-border)'}`,
               color: tab === 'abortion' ? 'var(--ccmc-pill-critical-text)' : 'var(--ccmc-text-hint)',
             }}>
             <HeartCrack className="w-3.5 h-3.5" /> Abortion
@@ -132,16 +117,16 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
         </div>
 
         {patient.is_delivered && (
-          <div className="mb-3 px-3 py-2 rounded-lg text-[11px] flex items-center gap-2"
-            style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid rgba(22,163,74,0.25)', color: 'var(--ccmc-pill-success-text)' }}>
+          <div className="mb-3 px-3 py-2 rounded-lg text-xs flex items-center gap-2"
+            style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)', color: 'var(--ccmc-pill-success-text)' }}>
             <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
             Marked as delivered{patient.delivery_date ? ` on ${patient.delivery_date}` : ''}.
             Saving again updates the details.
           </div>
         )}
         {patient.is_aborted && (
-          <div className="mb-3 px-3 py-2 rounded-lg text-[11px] flex items-center gap-2"
-            style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(248,113,113,0.25)', color: 'var(--ccmc-pill-critical-text)' }}>
+          <div className="mb-3 px-3 py-2 rounded-lg text-xs flex items-center gap-2"
+            style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }}>
             <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
             Marked as abortion{patient.abortion_date ? ` on ${patient.abortion_date}` : ''}.
             Saving again updates the details.
@@ -150,7 +135,7 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
 
         <div className="space-y-3">
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text-hint)' }}>
               {tab === 'delivery' ? 'Delivery Date' : 'Abortion Date'}
             </span>
             <input type="date" value={date} max={today}
@@ -160,15 +145,15 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
           </label>
 
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text-hint)' }}>
               {tab === 'delivery' ? 'Delivery Mode' : 'Abortion Type'}
             </span>
             <div className={`grid gap-2 mt-1 ${typeOptions.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
               {typeOptions.map(m => (
                 <button key={m} onClick={() => setType(m)}
-                  className="py-2 rounded-lg text-[11px] font-bold transition-all"
+                  className="py-2 rounded-lg text-xs font-semibold transition-all"
                   style={{
-                    background: typeValue === m ? `${accent}22` : 'var(--ccmc-surface)',
+                    background: typeValue === m ? `color-mix(in srgb, ${accent} 13%, transparent)` : 'var(--ccmc-surface)',
                     border: `1.5px solid ${typeValue === m ? accent : 'var(--ccmc-border)'}`,
                     color: typeValue === m ? accent : 'var(--ccmc-text-hint)',
                   }}>
@@ -179,7 +164,7 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
           </div>
 
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text-hint)' }}>
               Place
             </span>
             <input value={place} onChange={e => setPlace(e.target.value)}
@@ -189,7 +174,7 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
           </label>
 
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text-hint)' }}>
               Remarks
             </span>
             <textarea value={remarks} onChange={e => setRemarks(e.target.value)} rows={2}
@@ -203,11 +188,11 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
           )}
 
           <button onClick={save} disabled={saving}
-            className="w-full py-2.5 rounded-lg text-sm font-bold text-white"
+            className="w-full py-2.5 rounded-lg text-sm font-semibold text-on-accent"
             style={{
               background: tab === 'delivery'
-                ? 'linear-gradient(135deg, #15803D, #16A34A)'
-                : 'linear-gradient(135deg, #B91C1C, #DC2626)',
+                ? 'var(--ccmc-good)'
+                : 'var(--ccmc-critical)',
               opacity: saving ? 0.7 : 1,
             }}>
             {saving ? 'Saving…' : tab === 'delivery' ? 'Confirm Delivery' : 'Confirm Abortion'}
@@ -215,16 +200,16 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
 
           {patient.is_delivered && (
             <button onClick={undoDelivery} disabled={saving}
-              className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
-              style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(220,38,38,0.3)', color: 'var(--ccmc-pill-critical-text)' }}>
+              className="w-full py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+              style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }}>
               <RotateCcw className="w-3 h-3" />
               Undo — mark as NOT delivered
             </button>
           )}
           {patient.is_aborted && (
             <button onClick={undoAbortion} disabled={saving}
-              className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
-              style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(220,38,38,0.3)', color: 'var(--ccmc-pill-critical-text)' }}>
+              className="w-full py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+              style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }}>
               <RotateCcw className="w-3 h-3" />
               Undo — remove abortion status
             </button>

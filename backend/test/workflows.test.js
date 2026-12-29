@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { dmy, login, request, startServer, stopServer } from './server.js';
+import { dmy, login, ORIGIN, request, startServer, stopServer } from './server.js';
 
 let cookie;
 let hrt1;
@@ -81,4 +81,36 @@ test('officer analytics include due, overdue and delivered figures', async () =>
   assert.equal(data.overdue_edd, 1);
   assert.equal(data.due_7_days, 3);
   assert.equal(data.hrt_data.find((h) => h.hrt === 'HRT1').delivered, 1);
+});
+
+test('a save sent twice with the same key is recorded once', async () => {
+  const { uid } = await find('Juliet');
+  const send = (key) => fetch(`${ORIGIN}/api/calls/${uid}`, {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json', 'Idempotency-Key': key },
+    body: JSON.stringify({ status: 'Connected' }),
+  }).then((r) => r.json());
+  const same = await Promise.all([send('a'.repeat(32)), send('a'.repeat(32)), send('a'.repeat(32))]);
+  assert.deepEqual(same.map((r) => r.total_calls), [1, 1, 1]);
+  assert.equal((await send('b'.repeat(32))).total_calls, 2);
+});
+
+test('lists are paged and always give the full total', async () => {
+  const first = await get('/calls?per_page=3&page=1');
+  const last = await get('/calls?per_page=3&page=99');
+  assert.equal(first.records.length, 3);
+  assert.equal(first.total, 8);
+  assert.equal(last.page, 3);
+  assert.equal(last.records.length, 2);
+  const drill = await get('/drill-down?metric=total&sort=days_to_edd&dir=desc&per_page=2');
+  assert.deepEqual([drill.total, drill.mothers[0].mother_name], [8, 'Testmother Juliet']);
+  assert.equal((await get('/drill-down?metric=total&search=golf')).total, 1);
+});
+
+test('delivery stages add up to every mother with a due date', async () => {
+  const { counts } = await get('/deliveries');
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 8);
+  const stage = await get('/deliveries?stage=an_today');
+  assert.deepEqual([stage.total, stage.mothers[0].mother_name], [1, 'Testmother Bravo']);
+  assert.equal((await request('GET', '/deliveries?stage=toString', { cookie })).status, 400);
 });

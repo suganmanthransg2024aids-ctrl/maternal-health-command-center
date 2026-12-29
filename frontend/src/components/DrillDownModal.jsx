@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { pressable } from '../pressable';
 import Dialog from './Dialog';
 import { X, Search, Download, FileText } from 'lucide-react';
+import Pager from './Pager';
 import { apiFetch } from '../api';
 import { csvCell, escapeHtml, escapeRecord } from '../exportUtils';
 
@@ -23,6 +24,8 @@ const FU_BADGE = {
   'Scheduled':    { bg: 'var(--ccmc-pill-info-bg)',     color: 'var(--ccmc-pill-info-text)' },
 };
 
+const PER_PAGE = 100;
+
 const SORT_COLS = [
   { key: 'mother_name',    label: 'Mother Name' },
   { key: 'days_to_edd',    label: 'Days' },
@@ -35,8 +38,8 @@ function Th({ children, col, sortCol, sortDir, onSort, className = '' }) {
   return (
     <th
       {...pressable(() => onSort(col), null)}
-      className={`px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap ${className}`}
-      style={{ color: active ? '#3B82F6' : '#475569', background: 'var(--ccmc-panel)' }}
+      className={`px-3 py-2.5 text-left text-xs font-semibold cursor-pointer select-none whitespace-nowrap ${className}`}
+      style={{ color: active ? 'var(--ccmc-info)' : 'var(--ccmc-text-sec)', background: 'var(--ccmc-panel)' }}
     >
       {children}
       <span className="ml-1" style={{ opacity: active ? 1 : 0.35 }}>
@@ -50,16 +53,16 @@ function callStyle(s)    { return CALL_BADGE[s]    || { bg: 'var(--ccmc-pill-neu
 function fuStyle(s)      { return FU_BADGE[s]      || { bg: 'var(--ccmc-pill-neutral-bg)', color: 'var(--ccmc-pill-neutral-text)' }; }
 
 function dayLabel(m) {
-  if (m.is_delivered) return { text: 'Delivered', color: '#16A34A' };
-  if (m.days_to_edd === null || m.days_to_edd === undefined) return { text: '—', color: '#475569' };
-  if (m.days_to_edd === 0)  return { text: 'TODAY',                    color: '#DC2626' };
-  if (m.days_to_edd < 0)   return { text: `${Math.abs(m.days_to_edd)}d past`, color: '#DC2626' };
-  if (m.days_to_edd <= 7)  return { text: `${m.days_to_edd}d`,        color: '#D97706' };
-  if (m.days_to_edd <= 30) return { text: `${m.days_to_edd}d`,        color: '#CA8A04' };
-  return                           { text: `${m.days_to_edd}d`,        color: '#94A3B8' };
+  if (m.is_delivered) return { text: 'Delivered', color: 'var(--ccmc-good)' };
+  if (m.days_to_edd === null || m.days_to_edd === undefined) return { text: '—', color: 'var(--ccmc-text-sec)' };
+  if (m.days_to_edd === 0)  return { text: 'TODAY',                    color: 'var(--ccmc-critical)' };
+  if (m.days_to_edd < 0)   return { text: `${Math.abs(m.days_to_edd)}d past`, color: 'var(--ccmc-critical)' };
+  if (m.days_to_edd <= 7)  return { text: `${m.days_to_edd}d`,        color: 'var(--ccmc-warning)' };
+  if (m.days_to_edd <= 30) return { text: `${m.days_to_edd}d`,        color: 'var(--ccmc-warning)' };
+  return                           { text: `${m.days_to_edd}d`,        color: 'var(--ccmc-text-hint)' };
 }
 
-export default function DrillDownModal({ metric, title, user, onClose, openPatient }) {
+export default function DrillDownModal({ metric, title, onClose, openPatient }) {
   const [mothers,    setMothers]    = useState([]);
   const [total,      setTotal]      = useState(0);
   const [loading,    setLoading]    = useState(true);
@@ -69,54 +72,48 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
   const [hrtFilter,  setHrtFilter]  = useState('');
   const [sortCol,    setSortCol]    = useState('mother_name');
   const [sortDir,    setSortDir]    = useState('asc');
+  const [page,       setPage]       = useState(1);
+  const [options,    setOptions]    = useState({ phc: [], hrt: [] });
+
+  const query = useCallback((extra) => {
+    const q = new URLSearchParams({ metric, sort: sortCol, dir: sortDir, ...extra });
+    if (search.trim()) q.set('search', search.trim());
+    if (phcFilter) q.set('phc', phcFilter);
+    if (hrtFilter) q.set('hrt', hrtFilter);
+    return apiFetch(`${API}/drill-down?${q}`).then(r => r.json());
+  }, [metric, search, phcFilter, hrtFilter, sortCol, sortDir]);
 
   useEffect(() => {
-    setLoading(true);
+    let current = true;
+    const timer = setTimeout(() => {
+      query({ page, per_page: PER_PAGE })
+        .then(d => {
+          if (!current) return;
+          setMothers(d.mothers); setTotal(d.total); setError('');
+          setOptions({ phc: d.phc_options, hrt: d.hrt_options });
+        })
+        .catch(() => { if (current) setError('The list could not be loaded. Check your connection and try again.'); })
+        .finally(() => { if (current) setLoading(false); });
+    }, 200);
+    return () => { current = false; clearTimeout(timer); };
+  }, [query, page]);
+
+  const withAll = async (action) => {
     setError('');
-    apiFetch(`${API}/drill-down?metric=${encodeURIComponent(metric)}&role=${encodeURIComponent(user.role)}`)
-      .then(r => { if (!r.ok) throw new Error('Server error'); return r.json(); })
-      .then(d => { setMothers(d.mothers || []); setTotal(d.total || 0); })
-      .catch(e => setError('Failed to load data. ' + e.message))
-      .finally(() => setLoading(false));
-  }, [metric, user.role]);
-
-  const phcOptions  = useMemo(() => [...new Set(mothers.map(m => m.phc_display).filter(Boolean))].sort(), [mothers]);
-  const hrtOptions  = useMemo(() => [...new Set(mothers.map(m => m.hrt_code).filter(Boolean))].sort(),    [mothers]);
-
-  const filtered = useMemo(() => {
-    let out = mothers;
-    if (phcFilter)  out = out.filter(m => m.phc_display  === phcFilter);
-    if (hrtFilter)  out = out.filter(m => m.hrt_code     === hrtFilter);
-    if (search.trim()) {
-      const s = search.trim().toLowerCase();
-      out = out.filter(m =>
-        (m.mother_name  || '').toLowerCase().includes(s) ||
-        (m.cell_no      || '').includes(s) ||
-        (m.rch_id       || '').toLowerCase().includes(s) ||
-        (m.phc_display  || '').toLowerCase().includes(s) ||
-        (m.hrt_code     || '').toLowerCase().includes(s)
-      );
-    }
-    return [...out].sort((a, b) => {
-      let av = a[sortCol] ?? (typeof a[sortCol] === 'number' ? 0 : '');
-      let bv = b[sortCol] ?? (typeof b[sortCol] === 'number' ? 0 : '');
-      if (typeof av === 'number' && typeof bv === 'number') return sortDir === 'asc' ? av - bv : bv - av;
-      return sortDir === 'asc'
-        ? String(av).toLowerCase().localeCompare(String(bv).toLowerCase())
-        : String(bv).toLowerCase().localeCompare(String(av).toLowerCase());
-    });
-  }, [mothers, search, phcFilter, hrtFilter, sortCol, sortDir]);
+    try { action((await query({ per_page: 20000 })).mothers); } catch { setError('The export was not created. Check your connection and try again.'); }
+  };
 
   const toggleSort = (col) => {
+    setPage(1);
     if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortCol(col); setSortDir('asc'); }
   };
 
-  const clearFilters = () => { setSearch(''); setPhcFilter(''); setHrtFilter(''); };
+  const clearFilters = () => { setSearch(''); setPhcFilter(''); setHrtFilter(''); setPage(1); };
   const hasFilters   = search || phcFilter || hrtFilter;
 
   /* ── CSV Export ─────────────────────────────────────────────────────────── */
-  const exportCSV = () => {
+  const exportCSV = () => withAll((filtered) => {
     const headers = [
       '#','RCH ID','Mother Name','Mobile','PHC','HRT Code','HRT Name',
       'Staff Nurse','Gravida','Risk Category','Risk Score',
@@ -144,14 +141,14 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  };
+  });
 
   /* ── Print / PDF ─────────────────────────────────────────────────────────── */
-  const exportPDF = () => {
+  const exportPDF = () => withAll((filtered) => {
     const printWindow = window.open('', '_blank');
     const rows = filtered.map(escapeRecord).map((m, i) => `
       <tr>
-        <td>${i + 1}</td>
+        <td>${(page - 1) * PER_PAGE + i + 1}</td>
         <td>${m.rch_id || ''}</td>
         <td><strong>${m.mother_name || ''}</strong></td>
         <td>${m.cell_no || ''}</td>
@@ -185,25 +182,25 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
-  };
+  });
 
   /* ── Render ───────────────────────────────────────────────────────────────── */
   return (
     <Dialog label={title} onClose={onClose} className="fixed inset-0 z-50 flex flex-col"
-      style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between px-6 py-4 flex-shrink-0"
         style={{ background: 'var(--ccmc-panel)', borderBottom: '1px solid var(--ccmc-border)' }}>
         <div className="flex items-center gap-3">
           <div className="w-1.5 h-8 rounded-full flex-shrink-0"
-            style={{ background: 'linear-gradient(180deg,#2563EB,#3B82F6)' }} />
+            style={{ background: 'var(--ccmc-accent-fill)' }} />
           <div>
-            <h2 className="text-sm font-bold" style={{ color: 'var(--ccmc-text)' }}>{title}</h2>
-            <p className="text-[10px] mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>{title}</h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
               {loading ? 'Loading records…'
                 : error ? 'Error loading data'
-                : `${filtered.length.toLocaleString()} of ${total.toLocaleString()} mothers${hasFilters ? ' (filtered)' : ''}`}
+                : `${total.toLocaleString()} mothers${hasFilters ? ' match these filters' : ''}`}
             </p>
           </div>
         </div>
@@ -213,16 +210,16 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
           {!loading && !error && (
             <>
               <button onClick={exportCSV}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all"
-                style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid rgba(22,163,74,0.3)', color: 'var(--ccmc-pill-success-text)' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(22,163,74,0.2)'}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+                style={{ background: 'var(--ccmc-pill-success-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-good) 35%, transparent)', color: 'var(--ccmc-pill-success-text)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-good-bg)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'var(--ccmc-pill-success-bg)'}>
                 <Download className="w-3.5 h-3.5" /> Excel/CSV
               </button>
               <button onClick={exportPDF}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all"
-                style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid rgba(59,130,246,0.3)', color: 'var(--ccmc-pill-info-text)' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(59,130,246,0.2)'}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+                style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', color: 'var(--ccmc-pill-info-text)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-info-bg)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'var(--ccmc-pill-info-bg)'}>
                 <FileText className="w-3.5 h-3.5" /> PDF/Print
               </button>
@@ -230,8 +227,8 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
           )}
           <button onClick={onClose}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-all"
-            style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(220,38,38,0.25)', color: 'var(--ccmc-pill-critical-text)' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'rgba(220,38,38,0.2)'}
+            style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }}
+            onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-critical-bg)'}
             onMouseLeave={e => e.currentTarget.style.background = 'var(--ccmc-pill-critical-bg)'}>
             <X className="w-4 h-4" />
           </button>
@@ -245,49 +242,49 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: 'var(--ccmc-text-hint)' }} />
           <input aria-label="Search name, mobile, RCH ID"
-            value={search} onChange={e => setSearch(e.target.value)}
+            value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search name, mobile, RCH ID…"
             className="pl-8 pr-3 py-2 rounded-lg text-xs outline-none w-64"
             style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: 'var(--ccmc-text)' }}
-            onFocus={e => e.target.style.borderColor = '#2563EB'}
+            onFocus={e => e.target.style.borderColor = 'var(--ccmc-info)'}
             onBlur={e => e.target.style.borderColor = 'var(--ccmc-input-border)'}
           />
         </div>
 
         {/* PHC filter */}
-        <select aria-label="Filter by PHC" value={phcFilter} onChange={e => setPhcFilter(e.target.value)}
+        <select aria-label="Filter by PHC" value={phcFilter} onChange={e => { setPhcFilter(e.target.value); setPage(1); }}
           className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
           style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: phcFilter ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
           <option value="">All PHCs</option>
-          {phcOptions.map(p => <option key={p} value={p}>{p}</option>)}
+          {options.phc.map(p => <option key={p} value={p}>{p}</option>)}
         </select>
 
         {/* HRT filter */}
-        <select aria-label="Filter by HRT" value={hrtFilter} onChange={e => setHrtFilter(e.target.value)}
+        <select aria-label="Filter by HRT" value={hrtFilter} onChange={e => { setHrtFilter(e.target.value); setPage(1); }}
           className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
           style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: hrtFilter ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
           <option value="">All HRTs</option>
-          {hrtOptions.map(h => <option key={h} value={h}>{h}</option>)}
+          {options.hrt.map(h => <option key={h} value={h}>{h}</option>)}
         </select>
 
         {/* Sort quick-select */}
         <select aria-label="Sort by" value={sortCol} onChange={e => setSortCol(e.target.value)}
           className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
-          style={{ background: 'var(--ccmc-input-bg)', border: '1px solid rgba(37,99,235,0.4)', color: 'var(--ccmc-pill-info-text)' }}>
+          style={{ background: 'var(--ccmc-input-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', color: 'var(--ccmc-pill-info-text)' }}>
           {SORT_COLS.map(c => <option key={c.key} value={c.key}>Sort: {c.label}</option>)}
         </select>
 
         <button onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}
-          className="px-2.5 py-2 rounded-lg text-[10px] font-bold"
-          style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid rgba(37,99,235,0.3)', color: 'var(--ccmc-pill-info-text)' }}>
+          className="px-2.5 py-2 rounded-lg text-xs font-semibold"
+          style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', color: 'var(--ccmc-pill-info-text)' }}>
           {sortDir === 'asc' ? '↑ ASC' : '↓ DESC'}
         </button>
 
         {hasFilters && (
           <button onClick={clearFilters}
-            className="px-2.5 py-2 rounded-lg text-[10px] font-bold transition-all"
-            style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(220,38,38,0.25)', color: 'var(--ccmc-pill-critical-text)' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'rgba(220,38,38,0.2)'}
+            className="px-2.5 py-2 rounded-lg text-xs font-semibold transition-all"
+            style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }}
+            onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-critical-bg)'}
             onMouseLeave={e => e.currentTarget.style.background = 'var(--ccmc-pill-critical-bg)'}>
             ✕ Clear
           </button>
@@ -303,7 +300,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
           </div>
         ) : error ? (
           <div className="flex items-center justify-center h-full text-sm" style={{ color: 'var(--ccmc-pill-critical-text)' }}>{error}</div>
-        ) : filtered.length === 0 ? (
+        ) : mothers.length === 0 ? (
           <div className="flex items-center justify-center h-full text-sm text-slate-500">
             No mothers match the current filters
           </div>
@@ -311,7 +308,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
           <table className="w-full text-xs border-collapse">
             <thead className="sticky top-0 z-10">
               <tr>
-                <th className="px-3 py-2.5 text-[10px] font-bold text-slate-600 text-left w-10"
+                <th className="px-3 py-2.5 text-xs font-semibold text-slate-600 text-left w-10"
                   style={{ background: 'var(--ccmc-panel)' }}>#</th>
                 <Th col="rch_id"          sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>RCH ID</Th>
                 <Th col="mother_name"     sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Mother Name</Th>
@@ -327,7 +324,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
               </tr>
             </thead>
             <tbody>
-              {filtered.map((m, i) => {
+              {mothers.map((m, i) => {
                 const cs  = callStyle(m.call_status);
                 const fus = fuStyle(m.followup_status);
                 const dl  = dayLabel(m);
@@ -339,8 +336,8 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-hover)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                   >
-                    <td className="px-3 py-2.5 font-mono text-[10px] text-slate-600">{i + 1}</td>
-                    <td className="px-3 py-2.5 font-mono text-[10px] text-slate-500">{m.rch_id || '—'}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-slate-600">{i + 1}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-slate-500">{m.rch_id || '—'}</td>
                     <td className="px-3 py-2.5 max-w-[160px]">
                       <div className="font-semibold truncate" style={{ color: 'var(--ccmc-text)' }}>{m.mother_name || '—'}</div>
                     </td>
@@ -349,27 +346,27 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
                     </td>
                     <td className="px-3 py-2.5 text-slate-300 max-w-[120px] truncate">{m.phc_display}</td>
                     <td className="px-3 py-2.5">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
                         style={{ background: 'var(--ccmc-pill-info-bg)', color: 'var(--ccmc-pill-info-text)' }}>
                         {m.hrt_code}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-slate-400 max-w-[110px] truncate text-[10px]">
+                    <td className="px-3 py-2.5 text-slate-400 max-w-[110px] truncate text-xs">
                       {m.hsc_name || '—'}
                     </td>
                     <td className="px-3 py-2.5 text-center text-slate-400">{m.gravida || '—'}</td>
-                    <td className="px-3 py-2.5 font-mono text-[10px] text-slate-400">{m.edd || '—'}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-slate-400">{m.edd || '—'}</td>
                     <td className="px-3 py-2.5 text-right">
-                      <span className="font-bold text-[11px]" style={{ color: dl.color }}>{dl.text}</span>
+                      <span className="font-semibold text-xs" style={{ color: dl.color }}>{dl.text}</span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded"
+                      <span className="text-xs px-1.5 py-0.5 rounded"
                         style={{ background: cs.bg, color: cs.color }}>
                         {m.call_status}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded"
+                      <span className="text-xs px-1.5 py-0.5 rounded"
                         style={{ background: fus.bg, color: fus.color }}>
                         {m.followup_status}
                       </span>
@@ -382,13 +379,8 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         )}
       </div>
 
-      {/* ── Footer ── */}
-      <div className="px-6 py-2.5 flex items-center justify-between flex-shrink-0"
-        style={{ background: 'var(--ccmc-panel)', borderTop: '1px solid var(--ccmc-border)' }}>
-        <div className="text-[10px] text-slate-500">
-          {filtered.length.toLocaleString()} mothers shown · {total.toLocaleString()} total · sorted by <span style={{ color: '#3B82F6' }}>{sortCol}</span> ({sortDir})
-        </div>
-        <div className="text-[10px] text-slate-600">Click any row to open Patient Details →</div>
+      <div className="flex-shrink-0" style={{ background: 'var(--ccmc-panel)' }}>
+        <Pager page={page} perPage={PER_PAGE} total={total} onPage={setPage} />
       </div>
     </Dialog>
   );

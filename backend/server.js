@@ -46,6 +46,7 @@ import alertsRouter from './src/routes/alerts.js';
 import callsRouter from './src/routes/calls.js';
 import activityRouter from './src/routes/activity.js';
 import { requireLogin } from './src/auth.js';
+import { runOnce } from './src/idempotency.js';
 
 const app = express();
 
@@ -97,6 +98,7 @@ app.use('/api', healthRouter);
 app.use('/api', authRouter);
 app.use('/api', webhookRouter);
 app.use('/api', requireLogin); // everything below needs a signed-in user
+app.use('/api', runOnce);
 app.use('/api', syncRouter);
 app.use('/api', patientsRouter);
 app.use('/api', editsRouter);

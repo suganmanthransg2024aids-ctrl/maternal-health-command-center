@@ -5,7 +5,7 @@ import {
   getOverridesMap, putOverride, removeOverride, stableKey,
 } from '../store.js';
 import { parseDate } from '../parseUtils.js';
-import { todayDate } from '../clock.js';
+import { todayDate, todayStr } from '../clock.js';
 import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
 
 const router = Router();
@@ -198,7 +198,7 @@ router.get('/abortions', (req, res) => {
   const records = filterByRole(getData(), role);
   const aborted = records.filter((r) => r.is_aborted);
 
-  const thisMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const thisMonth = todayStr().slice(0, 7); // YYYY-MM
   let monthCount = 0;
   for (const r of aborted) {
     // abortion_date is DD-MM-YYYY

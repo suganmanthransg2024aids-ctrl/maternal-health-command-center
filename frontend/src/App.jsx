@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AlertTriangle, Zap, Phone, X } from 'lucide-react';
-import { useTheme } from './ThemeContext';
+import { useTheme } from './theme';
+import { addressOf, readAddress } from './navigation';
 import { apiFetch, LOAD_FAILED, SESSION_ENDED } from './api';
 import LoginPage            from './components/LoginPage';
 import Sidebar              from './components/Sidebar';
@@ -34,9 +35,9 @@ function LoginAlertToast({ toast, onClose }) {
 
   if (!toast) return null;
   const items = [
-    toast.due_today  > 0 && { icon: Zap,           color: '#DC2626', label: `${toast.due_today} mother${toast.due_today > 1 ? 's' : ''} DUE TODAY` },
-    toast.due_3days  > 0 && { icon: AlertTriangle,  color: '#EA580C', label: `${toast.due_3days} due in next 3 days` },
-    toast.nc_5x      > 0 && { icon: Phone,          color: '#60A5FA', label: `${toast.nc_5x} mothers unreachable (5+ attempts)` },
+    toast.due_today  > 0 && { icon: Zap,           color: 'var(--ccmc-critical)', label: `${toast.due_today} mother${toast.due_today > 1 ? 's' : ''} DUE TODAY` },
+    toast.due_3days  > 0 && { icon: AlertTriangle,  color: 'var(--ccmc-warning)', label: `${toast.due_3days} due in next 3 days` },
+    toast.nc_5x      > 0 && { icon: Phone,          color: 'var(--ccmc-info)', label: `${toast.nc_5x} mothers unreachable (5+ attempts)` },
   ].filter(Boolean);
 
   if (items.length === 0) return null;
@@ -44,23 +45,22 @@ function LoginAlertToast({ toast, onClose }) {
   return (
     <div className="fixed bottom-5 right-5 z-[9999] w-80 max-w-[calc(100vw-2.5rem)] rounded-xl shadow-2xl overflow-hidden"
       style={{
-        background: dark ? '#0F1729' : '#FFFFFF',
-        border: `1px solid ${dark ? 'rgba(239,68,68,0.4)' : 'rgba(220,38,38,0.25)'}`,
-        boxShadow: dark ? '0 8px 32px rgba(0,0,0,0.5)' : '0 8px 32px rgba(0,0,0,0.12)',
+        background: 'var(--ccmc-panel)',
+        border: `1px solid ${'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)'}`,
       }}>
       <div className="flex items-center justify-between px-4 py-2.5"
         style={{
-          background: dark ? 'rgba(239,68,68,0.12)' : '#FEF2F2',
-          borderBottom: `1px solid ${dark ? 'rgba(239,68,68,0.2)' : '#FEE2E2'}`,
+          background: 'var(--ccmc-critical-bg)',
+          borderBottom: `1px solid ${dark ? 'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' : 'var(--ccmc-border)'}`,
         }}>
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#DC2626' }} />
-          <span className="text-xs font-bold" style={{ color: dark ? '#FCA5A5' : '#B91C1C', fontFamily: 'Poppins,sans-serif' }}>
+          <span className="w-2 h-2 rounded-full" style={{ background: 'var(--ccmc-critical)' }} />
+          <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-critical)', }}>
             DASHBOARD ALERTS
           </span>
         </div>
         <button aria-label="Close alert" onClick={onClose} className="w-5 h-5 flex items-center justify-center rounded"
-          style={{ color: dark ? '#94A3B8' : '#94A3B8' }}>
+          style={{ color: 'var(--ccmc-text-hint)' }}>
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -68,15 +68,15 @@ function LoginAlertToast({ toast, onClose }) {
         {items.map(({ icon: Icon, color, label }, i) => (
           <div key={i} className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: `${color}18` }}>
+              style={{ background: `color-mix(in srgb, ${color} 9%, transparent)` }}>
               <Icon className="w-3.5 h-3.5" style={{ color }} />
             </div>
-            <span className="text-xs font-semibold" style={{ color: dark ? '#E2E8F0' : '#334155' }}>{label}</span>
+            <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text-sec)' }}>{label}</span>
           </div>
         ))}
       </div>
       <div className="px-4 pb-3">
-        <p className="text-[10px]" style={{ color: dark ? '#475569' : '#94A3B8' }}>
+        <p className="text-xs" style={{ color: dark ? 'var(--ccmc-text-sec)' : 'var(--ccmc-text-hint)' }}>
           Go to Alerts Center for full details
         </p>
       </div>
@@ -89,7 +89,9 @@ export default function App() {
   const [user,       setUser]       = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [restoring,  setRestoring]  = useState(true);
-  const [activePage, setActivePage] = useState('overview');
+  const [address, setAddress] = useState(readAddress);
+  const activePage = address.page;
+  const fullPageUid = address.uid;
   const [stats,      setStats]      = useState(null);
   const [lastSync,   setLastSync]   = useState(null);
   const [syncing,    setSyncing]    = useState(false);
@@ -103,8 +105,6 @@ export default function App() {
 
   // Patient drawer state (global — any page can open it)
   const [drawerUid,  setDrawerUid]  = useState(null);
-  // Patient full-page state (for "View Full Record" from drawer)
-  const [fullPageUid, setFullPageUid] = useState(null);
   // Coordinated refresh trigger: signals all active sub-pages to re-fetch
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
@@ -134,15 +134,27 @@ export default function App() {
     } catch { /* silent */ }
   };
 
+  const setActivePage = useCallback((page, uid = null) => {
+    const url = addressOf(page, uid);
+    if (url !== window.location.pathname) window.history.pushState(null, '', url);
+    setAddress({ page, uid });
+    setDrawerUid(null);
+    document.getElementById('main')?.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const onBack = () => { setAddress(readAddress()); setDrawerUid(null); };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
+
   const clearSession = useCallback(() => {
     setUser(null);
     setStats(null);
     setNotifications([]);
     setLoginToast(null);
     setActivePage('overview');
-    setDrawerUid(null);
-    setFullPageUid(null);
-  }, []);
+  }, [setActivePage]);
 
   const handleLogout = async () => {
     try {
@@ -211,10 +223,9 @@ export default function App() {
 
   // Initial load on user login
   useEffect(() => {
-    if (user) {
-      ping();
-      loadStats();
-    }
+    if (!user) return undefined;
+    const timer = setTimeout(() => { ping(); loadStats(); });
+    return () => clearTimeout(timer);
   }, [user, ping, loadStats]);
 
   // ── Unified 5-Minute Master Pulse + Page Visibility Detection ──────────
@@ -278,33 +289,31 @@ export default function App() {
 
   // Opens the full patient profile page (from drawer "View Full Record")
   const openPatientFullPage = (uid) => {
-    setDrawerUid(null);
-    setFullPageUid(uid);
-    setActivePage('patient-profile');
+    setActivePage('patient-profile', uid);
   };
 
   if (restoring) return null;
   if (!user) return <LoginPage onLogin={handleLogin} />;
 
   const renderPage = () => {
-    const commonProps = { user, openPatient, refreshTrigger };
+    const commonProps = { user, openPatient, refreshTrigger, openProfile: openPatientFullPage };
     switch (activePage) {
       case 'overview':
         return <DashboardOverview stats={stats} user={user} onRefresh={handleRefresh}
                   syncing={syncing} setActivePage={setActivePage} openPatient={openPatient}
                   refreshTrigger={refreshTrigger} />;
       case 'workflow':
-        return <DailyWorkflow user={user} />;
+        return <DailyWorkflow {...commonProps} />;
       case 'approvals':
-        return <ApprovalQueue user={user} />;
+        return <ApprovalQueue {...commonProps} />;
       case 'executive':
-        return <ExecutiveAnalytics user={user} />;
+        return <ExecutiveAnalytics {...commonProps} />;
       case 'validation':
-        return <DataValidationCenter user={user} />;
+        return <DataValidationCenter {...commonProps} />;
       case 'patients':
         return <PatientExplorer {...commonProps} />;
       case 'patient-profile':
-        return <PatientExplorer {...commonProps} defaultUid={fullPageUid}
+        return <PatientExplorer key={fullPageUid} {...commonProps} defaultUid={fullPageUid}
                   onBack={() => setActivePage('patients')} />;
       case 'risk':
         return <RiskIntelligence {...commonProps} />;
@@ -325,7 +334,7 @@ export default function App() {
       default:
         return (
           <div className="flex items-center justify-center h-full">
-            <p className="text-slate-500 font-semibold uppercase tracking-wider">
+            <p className="text-slate-500 font-semibold">
               Module coming soon
             </p>
           </div>
@@ -379,6 +388,7 @@ export default function App() {
       {/* Global Patient Drawer — renders over any page */}
       {drawerUid && (
         <PatientDrawer
+          key={drawerUid}
           uid={drawerUid}
           user={user}
           onClose={() => setDrawerUid(null)}

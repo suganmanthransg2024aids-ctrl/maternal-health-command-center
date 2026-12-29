@@ -1,13 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Dialog from './Dialog';
 import { X, Pencil, RotateCcw } from 'lucide-react';
-import { apiFetch } from '../api';
-import { useTheme } from '../ThemeContext';
+import { saveJson } from '../api';
 
 const API = '/api';
 
-const BRIGHT_SHADE = { '#3B82F6': '#1D4ED8', '#FBBF24': '#B45309', '#FCA5A5': '#DC2626' };
-function shade(hex, dark) { return dark ? hex : (BRIGHT_SHADE[hex] || hex); }
 
 /* Editable fields, grouped for the form layout. */
 const SECTIONS = [
@@ -65,9 +62,7 @@ const cleanVal = (v) => (v === null || v === undefined || v === 'nan' ? '' : Str
  * Edit patient details (EDD, Hb, BP…). Sends only changed fields as an app
  * override; days-to-EDD and risk category are recomputed server-side.
  */
-export default function EditPatientModal({ patient, user, onClose, onSaved }) {
-  const { theme } = useTheme();
-  const dark = theme !== 'bright';
+export default function EditPatientModal({ patient, onClose, onSaved }) {
   const initial = {};
   for (const s of SECTIONS) for (const f of s.fields) initial[f.key] = cleanVal(patient?.[f.key]);
 
@@ -85,34 +80,21 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
     setError('');
     const updates = Object.fromEntries(changedKeys.map(k => [k, form[k]]));
     try {
-      const r = await apiFetch(`${API}/patients/${patient.uid}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updates, updated_by: user?.role || '' }),
-      });
-      const d = await r.json();
-      if (!r.ok) { setError(d.error || 'Failed to save'); setSaving(false); return; }
-      if (onSaved) onSaved(d.patient);
+      const d = await saveJson(`${API}/patients/${patient.uid}`, { updates }, 'PATCH');
+      onSaved?.(d.patient);
       onClose();
-    } catch {
-      setError('Could not reach server');
-      setSaving(false);
-    }
+    } catch (e) { setError(e.message); setSaving(false); }
   };
 
   const resetOverrides = async () => {
+    if (!window.confirm('Remove every change made in this app for this mother, including any delivery or abortion record, and show the spreadsheet values again?')) return;
     setSaving(true);
     setError('');
     try {
-      const r = await apiFetch(`${API}/patients/${patient.uid}/overrides`, { method: 'DELETE' });
-      const d = await r.json();
-      if (!r.ok) { setError(d.error || 'Failed to reset'); setSaving(false); return; }
-      if (onSaved) onSaved(d.patient);
+      const d = await saveJson(`${API}/patients/${patient.uid}/overrides`, {}, 'DELETE');
+      onSaved?.(d.patient);
       onClose();
-    } catch {
-      setError('Could not reach server');
-      setSaving(false);
-    }
+    } catch (e) { setError(e.message); setSaving(false); }
   };
 
   const inputStyle = {
@@ -127,22 +109,22 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
 
   return (
     <Dialog label="Edit Patient Details" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-      style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}
+      style={{ background: 'var(--ccmc-modal-backdrop)' }}
       onClick={onClose}>
-      <div className="w-full max-w-2xl rounded-2xl flex flex-col"
-        style={{ background: 'var(--ccmc-panel)', border: '1px solid rgba(59,130,246,0.35)', maxHeight: '90vh' }}
+      <div className="w-full max-w-2xl rounded-xl flex flex-col"
+        style={{ background: 'var(--ccmc-panel)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', maxHeight: '90vh' }}
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-3 flex-shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ background: 'rgba(59,130,246,0.15)' }}>
-              <Pencil className="w-4 h-4" style={{ color: shade('#3B82F6', dark) }} />
+              style={{ background: 'var(--ccmc-info-bg)' }}>
+              <Pencil className="w-4 h-4" style={{ color: 'var(--ccmc-info)' }} />
             </div>
             <div>
-              <h3 className="text-sm font-bold" style={{ color: 'var(--ccmc-text)' }}>Edit Patient Details</h3>
-              <p className="text-[10px]" style={{ color: 'var(--ccmc-text-hint)' }}>
+              <h3 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>Edit Patient Details</h3>
+              <p className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                 {patient.mother_name || 'Unknown'} · {patient.phc_display || ''} · changes are saved as app
                 overrides on top of the spreadsheet
               </p>
@@ -155,15 +137,15 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
         <div className="flex-1 overflow-y-auto px-6 pb-2 space-y-4">
           {SECTIONS.map(section => (
             <div key={section.title}>
-              <div className="text-[10px] font-bold uppercase tracking-wider mb-2"
+              <div className="text-xs font-semibold mb-2"
                 style={{ color: 'var(--ccmc-text-sec)' }}>
                 {section.title}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {section.fields.map(f => (
                   <label key={f.key} className={`block ${f.wide ? 'col-span-2 sm:col-span-3' : ''}`}>
-                    <span className="text-[9px] font-bold uppercase tracking-wider"
-                      style={{ color: form[f.key] !== initial[f.key] ? shade('#FBBF24', dark) : 'var(--ccmc-text-hint)' }}>
+                    <span className="text-xs font-semibold"
+                      style={{ color: form[f.key] !== initial[f.key] ? 'var(--ccmc-warning)' : 'var(--ccmc-text-hint)' }}>
                       {f.label}{form[f.key] !== initial[f.key] ? ' •' : ''}
                     </span>
                     {f.textarea ? (
@@ -189,11 +171,11 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
         {/* Footer */}
         <div className="px-6 py-4 flex-shrink-0 space-y-2"
           style={{ borderTop: '1px solid var(--ccmc-border)' }}>
-          {error && <p className="text-xs font-semibold" style={{ color: shade('#FCA5A5', dark) }}>{error}</p>}
+          {error && <p className="text-xs font-semibold" style={{ color: 'var(--ccmc-critical)' }}>{error}</p>}
           <div className="flex items-center gap-2">
             <button onClick={save} disabled={saving}
-              className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white"
-              style={{ background: 'linear-gradient(135deg, #1E40AF, #2563EB)', opacity: saving ? 0.7 : 1 }}>
+              className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-on-accent"
+              style={{ background: 'var(--ccmc-accent-fill)', opacity: saving ? 0.7 : 1 }}>
               {saving ? 'Saving…' : changedKeys.length > 0
                 ? `Save ${changedKeys.length} Change${changedKeys.length > 1 ? 's' : ''}`
                 : 'Nothing Changed'}
@@ -201,8 +183,8 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
             {hasOverrides && (
               <button onClick={resetOverrides} disabled={saving}
                 title="Remove all app edits and revert to spreadsheet values"
-                className="px-3 py-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
-                style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid rgba(220,38,38,0.3)', color: 'var(--ccmc-pill-critical-text)' }}>
+                className="px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+                style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', color: 'var(--ccmc-pill-critical-text)' }}>
                 <RotateCcw className="w-3 h-3" />
                 Reset to Sheet
               </button>

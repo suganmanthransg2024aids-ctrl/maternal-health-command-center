@@ -20,19 +20,28 @@ export async function apiFetch(url, options = {}) {
   return res;
 }
 
+// The same change keeps its key until the server confirms it, so a double click
+// or a retry is recognised as one save.
+const unconfirmed = new Map();
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 /** Sends a change and rejects unless the server confirms it was saved. */
 export async function saveJson(url, body, method = 'POST') {
+  const payload = JSON.stringify(body);
+  const change = `${method} ${url} ${payload}`;
+  if (!unconfirmed.has(change)) unconfirmed.set(change, newKey());
   let res;
   try {
     res = await apiFetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': unconfirmed.get(change) },
+      body: payload,
     });
   } catch {
     throw new Error('Not saved. Check your connection and try again.');
   }
   const data = await res.json().catch(() => ({}));
+  if (res.status < 500) unconfirmed.delete(change);
   if (res.status === 401) throw new Error('Not saved. Please sign in again.');
   if (res.status === 503) throw new Error('Not saved. Check your connection and try again.');
   if (!res.ok) throw new Error(`Not saved. ${data.error || 'Please try again.'}`);

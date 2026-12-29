@@ -1,51 +1,45 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Bell, AlertTriangle, AlertCircle, Zap, Phone, RefreshCw, PhoneOff, Users } from 'lucide-react';
+import Pager from './Pager';
 import { apiFetch } from '../api';
-import { useTheme } from '../ThemeContext';
 
 const API = '/api';
 
 const ALERT_STYLES = {
-  'Due Today':             { color: '#DC2626', bg: 'rgba(220,38,38,0.10)',  border: 'rgba(220,38,38,0.35)',  icon: Zap },
-  'Due Next 3 Days':       { color: '#EA580C', bg: 'rgba(234,88,12,0.09)',  border: 'rgba(234,88,12,0.30)',  icon: AlertTriangle },
-  'Delivery Due ≤7 Days':  { color: '#D97706', bg: 'rgba(249,115,22,0.08)', border: 'rgba(249,115,22,0.25)', icon: AlertTriangle },
-  'Overdue EDD':           { color: '#DC2626', bg: 'rgba(220,38,38,0.08)',  border: 'rgba(220,38,38,0.2)',   icon: AlertCircle },
-  'No Contact Number':     { color: '#CA8A04', bg: 'rgba(202,138,4,0.06)',  border: 'rgba(202,138,4,0.2)',   icon: Phone },
+  'Due Today':             { color: 'var(--ccmc-critical)', bg: 'var(--ccmc-critical-bg)',  border: 'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)',  icon: Zap },
+  'Due Next 3 Days':       { color: 'var(--ccmc-warning)', bg: 'var(--ccmc-warning-bg)',  border: 'color-mix(in srgb, var(--ccmc-warning) 35%, transparent)',  icon: AlertTriangle },
+  'Delivery Due ≤7 Days':  { color: 'var(--ccmc-warning)', bg: 'var(--ccmc-warning-bg)', border: 'color-mix(in srgb, var(--ccmc-warning) 35%, transparent)', icon: AlertTriangle },
+  'Overdue EDD':           { color: 'var(--ccmc-critical)', bg: 'var(--ccmc-critical-bg)',  border: 'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)',   icon: AlertCircle },
+  'No Contact Number':     { color: 'var(--ccmc-warning)', bg: 'var(--ccmc-warning-bg)',  border: 'color-mix(in srgb, var(--ccmc-warning) 35%, transparent)',   icon: Phone },
 };
 
 const HIDDEN_ALERT_TYPES = new Set(['Critical Risk Mother', 'Very High Risk']);
 
-const PRIORITY_LABELS = { P1: '#DC2626', P2: '#D97706', P3: '#CA8A04' };
+const PRIORITY_LABELS = { P1: 'var(--ccmc-critical)', P2: 'var(--ccmc-warning)', P3: 'var(--ccmc-warning)' };
 
-const HRT_COLORS = {
-  HRT1: '#F472B6', HRT2: '#A78BFA', HRT3: '#60A5FA',
-  HRT4: '#FBBF24', HRT5: '#34D399', HRT6: '#F87171',
-  HRT7: '#C084FC', HRT8: '#FB923C',
-};
 
 const NC_STATUS_COLOR = {
-  'No Response':  '#DC2626',
-  'Switched Off': '#94A3B8',
-  'Wrong Number': '#D97706',
-  'Busy':         '#CA8A04',
+  'No Response':  'var(--ccmc-critical)',
+  'Switched Off': 'var(--ccmc-text-hint)',
+  'Wrong Number': 'var(--ccmc-warning)',
+  'Busy':         'var(--ccmc-warning)',
 };
 
-export default function AlertsCenter({ user }) {
-  const { theme } = useTheme();
-  const bright = theme === 'bright';
+export default function AlertsCenter({ refreshTrigger }) {
 
   const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter,  setFilter]  = useState('');
+  const [page, setPage] = useState(1);
+  const [missedPage, setMissedPage] = useState(1);
 
-  const load = () => {
-    setLoading(true);
-    apiFetch(`${API}/alerts?role=${user.role}`)
+  const load = useCallback(() => {
+    apiFetch(`${API}/alerts`)
       .then(r => r.json()).then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { load(); }, [user.role]);
+  useEffect(() => { load(); }, [load, refreshTrigger]);
 
   const alerts    = (data?.alerts || []).filter(a => !HIDDEN_ALERT_TYPES.has(a.alert_type) && (!filter || a.alert_type === filter));
   const types     = [...new Set((data?.alerts || []).filter(a => !HIDDEN_ALERT_TYPES.has(a.alert_type)).map(a => a.alert_type))];
@@ -53,8 +47,8 @@ export default function AlertsCenter({ user }) {
   const nc5x      = data?.nc_5x_mothers || [];
 
   const cardStyle = {
-    background: bright ? '#FFFFFF' : 'var(--ccmc-panel)',
-    border:     bright ? '1px solid #E2E8F0' : '1px solid rgba(30,58,95,0.7)',
+    background: 'var(--ccmc-panel)',
+    border:     '1px solid var(--ccmc-border)',
   };
 
   return (
@@ -62,16 +56,14 @@ export default function AlertsCenter({ user }) {
       {/* ── Header ─────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title" style={{ fontFamily: 'Poppins, sans-serif' }}>
+          <h1 className="page-title">
             Alerts Center
           </h1>
           <p className="page-subtitle mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
             {data?.total ?? '…'} patient alerts · {hrtAlerts.length > 0 ? `${hrtAlerts.length} HRT non-connected alert${hrtAlerts.length > 1 ? 's' : ''}` : 'no HRT alerts'}
           </p>
         </div>
-        <button onClick={load} disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold"
-          style={{ background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.3)', color: '#FCA5A5' }}>
+        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </button>
@@ -81,64 +73,62 @@ export default function AlertsCenter({ user }) {
       {hrtAlerts.length > 0 && (
         <div className="rounded-xl overflow-hidden"
           style={{
-            background: bright ? '#FFF7ED' : 'rgba(220,38,38,0.06)',
-            border: bright ? '1px solid rgba(220,38,38,0.35)' : '1px solid rgba(220,38,38,0.3)',
-            boxShadow: '0 0 0 2px rgba(220,38,38,0.08)',
+            background: 'var(--ccmc-warning-bg)',
+            border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)',
           }}>
           {/* Section header */}
           <div className="flex items-center gap-2 px-5 py-3 border-b"
-            style={{ borderColor: bright ? 'rgba(220,38,38,0.2)' : 'rgba(220,38,38,0.2)', background: bright ? 'rgba(220,38,38,0.06)' : 'rgba(220,38,38,0.08)' }}>
-            <PhoneOff className="w-4 h-4" style={{ color: '#DC2626' }} />
-            <span className="text-sm font-bold" style={{ color: '#DC2626' }}>
+            style={{ borderColor: 'color-mix(in srgb, var(--ccmc-critical) 35%, transparent)', background: 'var(--ccmc-critical-bg)' }}>
+            <PhoneOff className="w-4 h-4" style={{ color: 'var(--ccmc-critical)' }} />
+            <span className="text-sm font-semibold" style={{ color: 'var(--ccmc-critical)' }}>
               Non-Connected Call Alerts
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-              style={{ background: 'rgba(220,38,38,0.15)', color: '#DC2626' }}>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+              style={{ background: 'var(--ccmc-critical-bg)', color: 'var(--ccmc-critical)' }}>
               {hrtAlerts.length} HRT{hrtAlerts.length > 1 ? 's' : ''}
             </span>
-            <span className="text-[10px] ml-1" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+            <span className="text-xs ml-1" style={{ color: 'var(--ccmc-text-hint)' }}>
               · HRTs with ≥5 unreachable mothers today
             </span>
           </div>
           {/* Alert cards */}
           <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {hrtAlerts.map(ha => {
-              const hrtColor = HRT_COLORS[ha.hrt_code] || '#DC2626';
+              const hrtColor = 'var(--ccmc-text-sec)';
               return (
                 <div key={ha.hrt_code}
                   className="rounded-xl p-4"
                   style={{
-                    background: bright ? '#FFFFFF' : 'rgba(220,38,38,0.05)',
-                    border: '1px solid rgba(220,38,38,0.3)',
-                    boxShadow: bright ? '0 2px 8px rgba(220,38,38,0.08)' : 'none',
+                    background: 'var(--ccmc-panel)',
+                    border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)',
                   }}>
                   {/* HRT name + badge */}
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded"
-                        style={{ background: `${hrtColor}20`, color: hrtColor }}>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded"
+                        style={{ background: `color-mix(in srgb, ${hrtColor} 13%, transparent)`, color: hrtColor }}>
                         {ha.hrt_code}
                       </span>
-                      <span className="text-[13px] font-bold" style={{ color: bright ? '#1E293B' : '#F1F5F9' }}>
+                      <span className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>
                         {ha.hrt_name}
                       </span>
                     </div>
-                    <span className="text-[18px] font-bold" style={{ color: '#DC2626', fontFamily: 'Poppins,sans-serif' }}>
+                    <span className="text-[18px] font-semibold" style={{ color: 'var(--ccmc-critical)', }}>
                       {ha.not_connected}
                     </span>
                   </div>
                   {/* PHCs */}
-                  <div className="text-[9px] mb-2.5" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                  <div className="text-xs mb-2.5" style={{ color: 'var(--ccmc-text-hint)' }}>
                     {(ha.phcs || []).slice(0, 4).join(' · ')}{(ha.phcs || []).length > 4 ? ` +${ha.phcs.length - 4}` : ''}
                   </div>
                   {/* Status breakdown */}
                   <div className="flex flex-wrap gap-1.5 mb-2.5">
                     {Object.entries(ha.status_breakdown || {}).map(([st, cnt]) => (
-                      <span key={st} className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+                      <span key={st} className="text-xs font-semibold px-2 py-0.5 rounded-full"
                         style={{
-                          background: bright ? `${NC_STATUS_COLOR[st] || '#DC2626'}12` : `${NC_STATUS_COLOR[st] || '#DC2626'}15`,
-                          color: NC_STATUS_COLOR[st] || '#DC2626',
-                          border: `1px solid ${NC_STATUS_COLOR[st] || '#DC2626'}30`,
+                          background: `color-mix(in srgb, ${NC_STATUS_COLOR[st] || 'var(--ccmc-critical)'} 8%, transparent)`,
+                          color: NC_STATUS_COLOR[st] || 'var(--ccmc-critical)',
+                          border: `1px solid color-mix(in srgb, ${NC_STATUS_COLOR[st] || 'var(--ccmc-critical)'} 19%, transparent)`,
                         }}>
                         {st}: {cnt}
                       </span>
@@ -146,12 +136,12 @@ export default function AlertsCenter({ user }) {
                   </div>
                   {/* Unreachable count */}
                   <div className="flex items-center gap-1.5 pt-2"
-                    style={{ borderTop: bright ? '1px solid #FEE2E2' : '1px solid rgba(220,38,38,0.15)' }}>
-                    <Users className="w-3 h-3" style={{ color: '#DC2626' }} />
-                    <span className="text-[10px] font-semibold" style={{ color: '#DC2626' }}>
+                    style={{ borderTop: '1px solid var(--ccmc-border)' }}>
+                    <Users className="w-3 h-3" style={{ color: 'var(--ccmc-critical)' }} />
+                    <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-critical)' }}>
                       {ha.not_connected} mothers unreachable today
                     </span>
-                    <span className="text-[9px] ml-auto" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                    <span className="text-xs ml-auto" style={{ color: 'var(--ccmc-text-hint)' }}>
                       of {ha.total_mothers} assigned
                     </span>
                   </div>
@@ -166,22 +156,22 @@ export default function AlertsCenter({ user }) {
       {data && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Due Today',     value: data.due_today,   color: '#DC2626', pulse: true },
-            { label: 'Due Next 3 Days',value: data.due_3days,  color: '#EA580C' },
-            { label: 'Overdue EDD',   value: data.overdue,     color: '#DC2626' },
-            { label: '5× Not Reached',value: data.nc_5x_count, color: bright ? '#2563EB' : '#60A5FA' },
+            { label: 'Due Today',     value: data.due_today,   color: 'var(--ccmc-critical)', pulse: true },
+            { label: 'Due Next 3 Days',value: data.due_3days,  color: 'var(--ccmc-warning)' },
+            { label: 'Overdue EDD',   value: data.overdue,     color: 'var(--ccmc-critical)' },
+            { label: '5× Not Reached',value: data.nc_5x_count, color: 'var(--ccmc-info)' },
           ].map(({ label, value, color, pulse }) => (
             <div key={label} className="rounded-xl p-4 relative overflow-hidden"
-              style={{ ...cardStyle, border: `1px solid ${color}30` }}>
+              style={{ ...cardStyle, border: `1px solid color-mix(in srgb, ${color} 19%, transparent)` }}>
               {pulse && value > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full animate-pulse"
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full"
                   style={{ background: color }} />
               )}
-              <div className="text-2xl font-bold" style={{ color, fontFamily: 'Poppins,sans-serif' }}>
+              <div className="text-2xl font-semibold" style={{ color, }}>
                 {value?.toLocaleString() ?? '—'}
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-wider mt-1"
-                style={{ color: bright ? '#64748B' : '#94A3B8' }}>{label}</div>
+              <div className="text-xs font-semibold mt-1"
+                style={{ color: 'var(--ccmc-text-hint)' }}>{label}</div>
             </div>
           ))}
         </div>
@@ -191,51 +181,51 @@ export default function AlertsCenter({ user }) {
       {nc5x.length > 0 && (
         <div className="rounded-xl overflow-hidden"
           style={{
-            background: bright ? '#FFFBEB' : 'rgba(96,165,250,0.05)',
-            border: bright ? '1px solid rgba(37,99,235,0.3)' : '1px solid rgba(96,165,250,0.25)',
+            background: 'var(--ccmc-warning-bg)',
+            border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)',
           }}>
           <div className="flex items-center gap-2 px-5 py-3 border-b"
-            style={{ borderColor: bright ? 'rgba(37,99,235,0.15)' : 'rgba(96,165,250,0.15)', background: bright ? 'rgba(37,99,235,0.05)' : 'rgba(96,165,250,0.07)' }}>
-            <PhoneOff className="w-4 h-4" style={{ color: bright ? '#2563EB' : '#60A5FA' }} />
-            <span className="text-sm font-bold" style={{ color: bright ? '#1D4ED8' : '#93C5FD' }}>
+            style={{ borderColor: 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)', background: 'var(--ccmc-info-bg)' }}>
+            <PhoneOff className="w-4 h-4" style={{ color: 'var(--ccmc-info)' }} />
+            <span className="text-sm font-semibold" style={{ color: 'var(--ccmc-info)' }}>
               Mothers Not Reachable — 5+ Attempts
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-              style={{ background: bright ? 'rgba(37,99,235,0.12)' : 'rgba(96,165,250,0.15)', color: bright ? '#2563EB' : '#60A5FA' }}>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+              style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
               {nc5x.length} mothers
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="data-table text-[11px]">
+            <table className="data-table text-xs">
               <thead>
                 <tr>
-                  <th style={{ color: bright ? '#374151' : '#CBD5E1' }}>Mother Name</th>
-                  <th style={{ color: bright ? '#374151' : '#CBD5E1' }}>PHC</th>
-                  <th style={{ color: bright ? '#374151' : '#CBD5E1' }}>HRT</th>
-                  <th style={{ color: bright ? '#374151' : '#CBD5E1' }}>Phone</th>
-                  <th className="text-right" style={{ color: bright ? '#374151' : '#CBD5E1' }}>Failed Attempts</th>
-                  <th style={{ color: bright ? '#374151' : '#CBD5E1' }}>EDD</th>
+                  <th style={{ color: 'var(--ccmc-text-sec)' }}>Mother Name</th>
+                  <th style={{ color: 'var(--ccmc-text-sec)' }}>PHC</th>
+                  <th style={{ color: 'var(--ccmc-text-sec)' }}>HRT</th>
+                  <th style={{ color: 'var(--ccmc-text-sec)' }}>Phone</th>
+                  <th className="text-right" style={{ color: 'var(--ccmc-text-sec)' }}>Failed Attempts</th>
+                  <th style={{ color: 'var(--ccmc-text-sec)' }}>EDD</th>
                 </tr>
               </thead>
               <tbody>
-                {nc5x.slice(0, 50).map((m, i) => (
+                {nc5x.slice((missedPage - 1) * 20, missedPage * 20).map((m, i) => (
                   <tr key={m.uid || i}>
-                    <td className="font-semibold" style={{ color: bright ? '#111827' : '#F1F5F9' }}>{m.mother_name || '—'}</td>
-                    <td style={{ color: bright ? '#4B5563' : '#94A3B8' }}>{m.phc_display}</td>
+                    <td className="font-semibold" style={{ color: 'var(--ccmc-text)' }}>{m.mother_name || '—'}</td>
+                    <td style={{ color: 'var(--ccmc-text-hint)' }}>{m.phc_display}</td>
                     <td>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                        style={{ background: bright ? '#EFF6FF' : 'rgba(96,165,250,0.12)', color: bright ? '#2563EB' : '#93C5FD' }}>
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
+                        style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
                         {m.hrt_name}
                       </span>
                     </td>
-                    <td style={{ color: bright ? '#4B5563' : '#94A3B8' }}>{m.cell_no || '—'}</td>
+                    <td style={{ color: 'var(--ccmc-text-hint)' }}>{m.cell_no || '—'}</td>
                     <td className="text-right">
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-                        style={{ background: bright ? 'rgba(37,99,235,0.1)' : 'rgba(96,165,250,0.15)', color: bright ? '#1D4ED8' : '#60A5FA' }}>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
                         {m.nc_count}×
                       </span>
                     </td>
-                    <td style={{ color: m.days_to_edd != null && m.days_to_edd <= 3 ? '#DC2626' : (bright ? '#4B5563' : '#94A3B8') }}>
+                    <td style={{ color: m.days_to_edd != null && m.days_to_edd <= 3 ? 'var(--ccmc-critical)' : 'var(--ccmc-text-hint)' }}>
                       {m.days_to_edd != null ? `${m.days_to_edd < 0 ? Math.abs(m.days_to_edd) + 'd overdue' : m.days_to_edd + 'd left'}` : m.edd || '—'}
                     </td>
                   </tr>
@@ -243,29 +233,30 @@ export default function AlertsCenter({ user }) {
               </tbody>
             </table>
           </div>
+          <Pager page={missedPage} perPage={20} total={nc5x.length} onPage={setMissedPage} />
         </div>
       )}
 
       {/* ── Filter chips ────────────────────────────────────────────── */}
       <div className="flex gap-2 flex-wrap">
-        <button onClick={() => setFilter('')}
-          className="px-3 py-1.5 rounded-lg text-xs font-bold"
+        <button onClick={() => { setFilter(''); setPage(1); }}
+          className="px-3 py-1.5 rounded-lg text-xs font-semibold"
           style={{
-            background: !filter ? (bright ? '#EFF6FF' : 'rgba(59,130,246,0.15)') : (bright ? '#F8FAFC' : 'rgba(30,41,59,0.5)'),
-            color:      !filter ? (bright ? '#2563EB' : '#3B82F6') : (bright ? '#64748B' : '#94A3B8'),
-            border:     `1px solid ${!filter ? (bright ? 'rgba(37,99,235,0.3)' : 'rgba(59,130,246,0.3)') : (bright ? '#E2E8F0' : 'rgba(30,58,95,0.5)')}`,
+            background: !filter ? 'var(--ccmc-info-bg)' : 'var(--ccmc-surface)',
+            color:      !filter ? 'var(--ccmc-info)' : 'var(--ccmc-text-hint)',
+            border:     `1px solid ${!filter ? 'color-mix(in srgb, var(--ccmc-info) 35%, transparent)' : 'var(--ccmc-border)'}`,
           }}>
           All Types
         </button>
         {types.map(t => {
           const s = ALERT_STYLES[t] || {};
           return (
-            <button key={t} onClick={() => setFilter(t === filter ? '' : t)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold"
+            <button key={t} onClick={() => { setFilter(t === filter ? '' : t); setPage(1); }}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold"
               style={{
-                background: filter === t ? s.bg : (bright ? '#F8FAFC' : 'rgba(30,41,59,0.5)'),
-                color:      filter === t ? s.color : (bright ? '#64748B' : '#94A3B8'),
-                border:     `1px solid ${filter === t ? s.border : (bright ? '#E2E8F0' : 'rgba(30,58,95,0.5)')}`,
+                background: filter === t ? s.bg : 'var(--ccmc-surface)',
+                color:      filter === t ? s.color : 'var(--ccmc-text-hint)',
+                border:     `1px solid ${filter === t ? s.border : 'var(--ccmc-border)'}`,
               }}>
               {t}
             </button>
@@ -277,7 +268,7 @@ export default function AlertsCenter({ user }) {
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <div className="w-8 h-8 border-2 rounded-full animate-spin"
-            style={{ borderColor: bright ? '#DBEAFE' : '#1E3A5F', borderTopColor: bright ? '#2563EB' : '#3B82F6' }} />
+            style={{ borderColor: 'var(--ccmc-border)', borderTopColor: 'var(--ccmc-info)' }} />
         </div>
       ) : (
         <div className="rounded-xl overflow-hidden" style={cardStyle}>
@@ -291,20 +282,20 @@ export default function AlertsCenter({ user }) {
               </thead>
               <tbody>
                 {alerts.length === 0 ? (
-                  <tr><td colSpan={7} className="text-center py-8 text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
+                  <tr><td colSpan={7} className="text-center py-8 text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                     No alerts in current filter
                   </td></tr>
-                ) : alerts.slice(0, 300).map((a, i) => {
+                ) : alerts.slice((page - 1) * 50, page * 50).map((a, i) => {
                   const s = ALERT_STYLES[a.alert_type] || {};
                   const Icon = s.icon || Bell;
                   return (
                     <tr key={i}>
                       <td>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
                           style={{
-                            background: `${PRIORITY_LABELS[a.priority] || '#3B82F6'}15`,
-                            color:       PRIORITY_LABELS[a.priority] || '#3B82F6',
-                            border:     `1px solid ${PRIORITY_LABELS[a.priority] || '#3B82F6'}30`,
+                            background: `color-mix(in srgb, ${PRIORITY_LABELS[a.priority] || 'var(--ccmc-accent-fill)'} 8%, transparent)`,
+                            color:       PRIORITY_LABELS[a.priority] || 'var(--ccmc-info)',
+                            border:     `1px solid color-mix(in srgb, ${PRIORITY_LABELS[a.priority] || 'var(--ccmc-info)'} 19%, transparent)`,
                           }}>
                           {a.priority}
                         </span>
@@ -315,18 +306,18 @@ export default function AlertsCenter({ user }) {
                           <span className="text-xs" style={{ color: s.color }}>{a.alert_type}</span>
                         </div>
                       </td>
-                      <td className="font-semibold max-w-[160px]" style={{ color: bright ? '#1E293B' : '#F1F5F9' }}>
+                      <td className="font-semibold max-w-[160px]" style={{ color: 'var(--ccmc-text)' }}>
                         <div className="truncate">{a.mother_name || '—'}</div>
                       </td>
-                      <td className="text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>{a.phc_display}</td>
+                      <td className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{a.phc_display}</td>
                       <td>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                          style={{ background: bright ? '#EFF6FF' : 'rgba(59,130,246,0.15)', color: bright ? '#2563EB' : '#93C5FD' }}>
+                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
+                          style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
                           {a.hrt_name}
                         </span>
                       </td>
-                      <td className="text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>{a.cell_no || 'Missing'}</td>
-                      <td className="text-xs" style={{ color: a.days_to_edd < 0 ? '#DC2626' : (bright ? '#64748B' : '#94A3B8') }}>
+                      <td className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{a.cell_no || 'Missing'}</td>
+                      <td className="text-xs" style={{ color: a.days_to_edd < 0 ? 'var(--ccmc-critical)' : 'var(--ccmc-text-hint)' }}>
                         {a.days_to_edd !== null && a.days_to_edd !== undefined
                           ? (a.days_to_edd < 0 ? `${Math.abs(a.days_to_edd)}d overdue` : `${a.days_to_edd}d left`)
                           : '—'}
@@ -337,6 +328,7 @@ export default function AlertsCenter({ user }) {
               </tbody>
             </table>
           </div>
+          <Pager page={page} perPage={50} total={alerts.length} onPage={setPage} />
         </div>
       )}
     </div>

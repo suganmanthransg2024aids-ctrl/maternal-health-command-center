@@ -5,7 +5,7 @@ function duplicatedValues(values) {
 }
 
 function toList(records) {
-  return records.slice(0, 200).map((r) => ({
+  return records.map((r) => ({
     uid: r.uid,
     mother_name: r.mother_name,
     phc_display: r.phc_display,
