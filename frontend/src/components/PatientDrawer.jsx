@@ -3,13 +3,14 @@ import Dialog from './Dialog';
 import {
   X, User, Phone, MapPin, Activity, AlertTriangle,
  ExternalLink, CheckCircle,
-  PhoneCall, CheckCircle2, PhoneOff, PhoneMissed, Send, ChevronDown,
+  PhoneCall, CheckCircle2, PhoneOff, PhoneMissed, Send,
   Baby, Pencil,
 } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
 import MarkDeliveryModal from './MarkDeliveryModal';
 import EditPatientModal  from './EditPatientModal';
+import Select from './Select';
 
 const OUTCOMES = [
   { value: 'contacted',   label: 'Contacted',   color: 'var(--ccmc-good)', icon: CheckCircle2 },
@@ -267,15 +268,8 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                     placeholder="Notes (optional)…"
                     className="w-full rounded-lg px-3 py-2 text-xs resize-none outline-none"
                     style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: 'var(--ccmc-text)' }} />
-                  <div className="relative">
-                    <select aria-label="Status change" value={logStatus} onChange={e => setLogStatus(e.target.value)}
-                      className="w-full rounded-lg px-3 py-2 text-xs outline-none appearance-none"
-                      style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: logStatus ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
-                      <option value="">Request status change (optional)</option>
-                      {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-2.5 top-2.5 w-3.5 h-3.5 pointer-events-none" style={{ color: 'var(--ccmc-text-hint)' }} />
-                  </div>
+                  <Select label="Status change" value={logStatus} onChange={setLogStatus}
+                      options={[{ value: '', label: 'No status change' }, ...STATUS_OPTIONS]} />
                   <SaveError message={logError} />
                   <button onClick={saveCallLog} disabled={logSaving}
                     className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold"

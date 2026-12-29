@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import Dialog from './Dialog';
-import { Phone, CheckCircle2, Clock, X, PhoneOff, PhoneMissed, ChevronDown, Send, Activity } from 'lucide-react';
+import { Phone, CheckCircle2, Clock, X, PhoneOff, PhoneMissed, Send, Activity } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
 import { useTheme } from '../theme';
+import Select from './Select';
 
 const API = '/api';
 
@@ -145,15 +146,8 @@ function LogCallModal({ mother, onClose, onSaved }) {
               Status Change
               <span className="font-normal normal-case opacity-60 ml-1">— optional, needs CHO approval</span>
             </div>
-            <div className="relative">
-              <select aria-label="Status change" value={newStatus} onChange={e => setNewStatus(e.target.value)}
-                className="w-full rounded-xl px-3 py-2.5 text-xs outline-none appearance-none"
-                style={{ background: field, border: `1px solid ${bdr}`, color: newStatus ? tx : sub }}>
-                <option value="">— No change —</option>
-                {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-              <ChevronDown className="absolute right-3 top-3 w-3.5 h-3.5 pointer-events-none" style={{ color: sub }} />
-            </div>
+            <Select label="Status change" value={newStatus} onChange={setNewStatus}
+                options={[{ value: '', label: 'No change' }, ...STATUS_OPTIONS]} />
           </div>
 
           <SaveError message={error} />

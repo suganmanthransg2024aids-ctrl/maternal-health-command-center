@@ -5,13 +5,12 @@ import Pager from './Pager';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
 import HRTCallPerformance from './HRTCallPerformance';
+import Select from './Select';
+import { HRT_FILTER, phcFilter } from '../staff';
+import { CALL_STATUSES } from '../statuses';
 
 const API = '/api';
 
-const CALL_STATUSES = [
-  'Connected','No Response','Wrong Number','Switched Off','Busy',
-  'Call Back Later','Follow-Up Required','Escalated','Resolved',
-];
 
 const STATUS_COLORS = {
   'Connected':           'var(--ccmc-good)',
@@ -218,30 +217,11 @@ export default function CallTracking({ user, refreshTrigger }) {
 
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
-        <select aria-label="Filter by status" value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg text-xs text-white outline-none"
-          style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
-          <option value="">All Statuses</option>
-          {CALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-          <option value="Pending">Pending</option>
-        </select>
-        <select aria-label="Filter by PHC" value={filterPHC} onChange={e => { setFilterPHC(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg text-xs text-white outline-none"
-          style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
-          <option value="">All PHCs</option>
-          {phcList.map(p => (
-            <option key={p.phc_key} value={p.phc_key}>{p.phc_display} ({p.count})</option>
-          ))}
-        </select>
+        <Select compact label="Filter by status" value={filterStatus} onChange={v => { setFilterStatus(v); setPage(1); }}
+          options={[{ value: '', label: 'All statuses' }, ...CALL_STATUSES, 'Pending']} />
+        <Select compact label="Filter by PHC" value={filterPHC} onChange={v => { setFilterPHC(v); setPage(1); }} options={phcFilter(phcList)} />
         {user.full_access && (
-          <select aria-label="Filter by HRT" value={filterHRT} onChange={e => { setFilterHRT(e.target.value); setPage(1); }}
-            className="px-3 py-2 rounded-lg text-xs text-white outline-none"
-            style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
-            <option value="">All HRTs</option>
-            {['HRT1','HRT2','HRT3','HRT4','HRT5','HRT6','HRT7','HRT8'].map(h => (
-              <option key={h} value={h}>{h}</option>
-            ))}
-          </select>
+          <Select compact label="Filter by HRT" value={filterHRT} onChange={v => { setFilterHRT(v); setPage(1); }} options={HRT_FILTER} />
         )}
       </div>
 
@@ -338,12 +318,8 @@ export default function CallTracking({ user, refreshTrigger }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-400">Call Status *</span>
-                  <select value={callModal.status}
-                    onChange={e => setCallModal(m => ({ ...m, status: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2 rounded-lg text-sm text-white outline-none"
-                    style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)' }}>
-                    {CALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <Select label="Call status" value={callModal.status} className="mt-1"
+                    onChange={status => setCallModal(m => ({ ...m, status }))} options={CALL_STATUSES} />
                 </label>
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-400">Outcome</span>

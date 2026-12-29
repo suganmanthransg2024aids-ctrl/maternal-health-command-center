@@ -5,6 +5,9 @@ import Pager from './Pager';
 import { apiFetch, saveJson } from '../api';
 import { todayInIndia } from '../dates';
 import SaveError from './SaveError';
+import Select from './Select';
+import { HRT_FILTER, phcFilter } from '../staff';
+import { VISIT_STATUSES } from '../statuses';
 
 const API = '/api';
 
@@ -78,7 +81,7 @@ export default function FollowUpTracking({ user, refreshTrigger }) {
 
       {/* Status summary */}
       <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
-        {['Completed','Pending','Scheduled','Missed','Overdue'].map(s => {
+        {VISIT_STATUSES.map(s => {
           const st = STATUS_STYLES[s] || {};
           const stColor = st.color;
           return (
@@ -97,31 +100,11 @@ export default function FollowUpTracking({ user, refreshTrigger }) {
 
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
-        <select aria-label="Filter by status" value={filterStatus} onChange={e => { setFilterStatus(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg text-xs text-white outline-none"
-          style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
-          <option value="">All Statuses</option>
-          {['Completed','Pending','Scheduled','Missed','Overdue'].map(s => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-        <select aria-label="Filter by PHC" value={filterPHC} onChange={e => { setFilterPHC(e.target.value); setPage(1); }}
-          className="px-3 py-2 rounded-lg text-xs text-white outline-none"
-          style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
-          <option value="">All PHCs</option>
-          {phcList.map(p => (
-            <option key={p.phc_key} value={p.phc_key}>{p.phc_display} ({p.count})</option>
-          ))}
-        </select>
+        <Select compact label="Filter by status" value={filterStatus} onChange={v => { setFilterStatus(v); setPage(1); }}
+          options={[{ value: '', label: 'All statuses' }, ...VISIT_STATUSES]} />
+        <Select compact label="Filter by PHC" value={filterPHC} onChange={v => { setFilterPHC(v); setPage(1); }} options={phcFilter(phcList)} />
         {user.full_access && (
-          <select aria-label="Filter by HRT" value={filterHRT} onChange={e => { setFilterHRT(e.target.value); setPage(1); }}
-            className="px-3 py-2 rounded-lg text-xs text-white outline-none"
-            style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
-            <option value="">All HRTs</option>
-            {['HRT1','HRT2','HRT3','HRT4','HRT5','HRT6','HRT7','HRT8'].map(h => (
-              <option key={h} value={h}>{h}</option>
-            ))}
-          </select>
+          <Select compact label="Filter by HRT" value={filterHRT} onChange={v => { setFilterHRT(v); setPage(1); }} options={HRT_FILTER} />
         )}
       </div>
 
@@ -227,14 +210,8 @@ export default function FollowUpTracking({ user, refreshTrigger }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-400">Status *</span>
-                  <select value={fuModal.status}
-                    onChange={e => setFuModal(m => ({ ...m, status: e.target.value }))}
-                    className="w-full mt-1 px-3 py-2 rounded-lg text-sm text-white outline-none"
-                    style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)' }}>
-                    {['Completed','Pending','Scheduled','Missed','Overdue'].map(s => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
+                  <Select label="Visit status" value={fuModal.status} className="mt-1"
+                    onChange={status => setFuModal(m => ({ ...m, status }))} options={VISIT_STATUSES} />
                 </label>
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-400">Visit Date</span>

@@ -6,6 +6,8 @@ import Pager from './Pager';
 import { apiFetch } from '../api';
 import { todayInIndia } from '../dates';
 import { csvCell, escapeHtml, escapeRecord } from '../exportUtils';
+import Select from './Select';
+import { HRT_FILTER } from '../staff';
 
 const API = '/api';
 
@@ -245,7 +247,7 @@ export default function DrillDownModal({ metric, title, onClose, openPatient }) 
           <input aria-label="Search name, mobile, RCH ID"
             value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search name, mobile, RCH ID…"
-            className="pl-8 pr-3 py-2 rounded-lg text-xs outline-none w-64"
+            className="min-h-10 pl-8 pr-3 py-2 rounded-lg text-xs outline-none w-64"
             style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: 'var(--ccmc-text)' }}
             onFocus={e => e.target.style.borderColor = 'var(--ccmc-info)'}
             onBlur={e => e.target.style.borderColor = 'var(--ccmc-input-border)'}
@@ -253,27 +255,16 @@ export default function DrillDownModal({ metric, title, onClose, openPatient }) 
         </div>
 
         {/* PHC filter */}
-        <select aria-label="Filter by PHC" value={phcFilter} onChange={e => { setPhcFilter(e.target.value); setPage(1); }}
-          className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
-          style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: phcFilter ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
-          <option value="">All PHCs</option>
-          {options.phc.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
+        <Select compact label="Filter by PHC" value={phcFilter} onChange={v => { setPhcFilter(v); setPage(1); }}
+          options={[{ value: '', label: 'All PHCs' }, ...options.phc]} />
 
         {/* HRT filter */}
-        <select aria-label="Filter by HRT" value={hrtFilter} onChange={e => { setHrtFilter(e.target.value); setPage(1); }}
-          className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
-          style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: hrtFilter ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
-          <option value="">All HRTs</option>
-          {options.hrt.map(h => <option key={h} value={h}>{h}</option>)}
-        </select>
+        <Select compact label="Filter by HRT" value={hrtFilter} onChange={v => { setHrtFilter(v); setPage(1); }}
+          options={HRT_FILTER.filter(h => !h.value || options.hrt.includes(h.value))} />
 
         {/* Sort quick-select */}
-        <select aria-label="Sort by" value={sortCol} onChange={e => setSortCol(e.target.value)}
-          className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
-          style={{ background: 'var(--ccmc-input-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-info) 35%, transparent)', color: 'var(--ccmc-pill-info-text)' }}>
-          {SORT_COLS.map(c => <option key={c.key} value={c.key}>Sort: {c.label}</option>)}
-        </select>
+        <Select label="Sort by" value={sortCol} onChange={v => { setSortCol(v); setPage(1); }} className="select-compact"
+          options={SORT_COLS.map(c => ({ value: c.key, label: `Sort: ${c.label}` }))} />
 
         <button onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}
           className="px-2.5 py-2 rounded-lg text-xs font-semibold"

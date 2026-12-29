@@ -1,22 +1,10 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import SaveError from './SaveError';
-import UserPicker from './UserPicker';
+import Select from './Select';
+import { USER_GROUPS } from '../staff';
 
 const API = '/api';
-
-const USER_GROUPS = [
-  { label: 'Officers', options: [
-    { id: 'CHO', name: 'City Health Officer' },
-    { id: 'DMCHO', name: 'District MCH Officer' },
-  ] },
-  { label: 'Tracking teams', options: [
-    { id: 'HRT1', name: 'Abarna D' }, { id: 'HRT2', name: 'Girija' },
-    { id: 'HRT3', name: 'Nivetha' }, { id: 'HRT4', name: 'Pavithraa M' },
-    { id: 'HRT5', name: 'Pavithra' }, { id: 'HRT6', name: 'Ishwarya' },
-    { id: 'HRT7', name: 'Swetha' }, { id: 'HRT8', name: 'Abarna V' },
-  ] },
-];
 
 function Logo({ src, name, detail }) {
   return (
@@ -85,7 +73,7 @@ export default function LoginPage({ onLogin }) {
 
           <div>
             <label htmlFor="login-user" className="block text-sm font-medium mb-1.5">User ID</label>
-            <UserPicker id="login-user" value={username} onChange={setUsername}
+            <Select id="login-user" label="User ID" value={username} onChange={setUsername}
               placeholder="Choose your user ID" groups={USER_GROUPS} />
           </div>
 

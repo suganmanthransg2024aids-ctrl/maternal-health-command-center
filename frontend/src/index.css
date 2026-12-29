@@ -204,6 +204,37 @@ option, optgroup { background: var(--ccmc-panel); color: var(--ccmc-text); }
 .progress-fill { height: 100%; border-radius: 2px; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ccmc-good); display: inline-block; }
 
+/* ── Drop-down lists ────────────────────────────────────────────────────── */
+.select-button {
+  width: 100%; min-height: 44px; padding: 8px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--ccmc-input-bg); color: var(--ccmc-text);
+  border: 1px solid var(--ccmc-input-border); border-radius: 8px;
+  font-size: 0.9375rem; text-align: left;
+  transition: border-color 0.12s ease-out, background-color 0.12s ease-out;
+}
+.select-button:hover { border-color: var(--ccmc-text-hint); }
+.select-button[aria-expanded="true"] { border-color: var(--ccmc-accent); }
+.select-compact { width: auto; min-width: 9rem; max-width: 16rem; min-height: 40px; padding: 6px 12px; font-size: 0.875rem; font-weight: 500; }
+.select-compact.is-filtering { border-color: var(--ccmc-accent); background: var(--ccmc-accent-soft); }
+
+.select-list {
+  position: fixed; z-index: 1000; padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--ccmc-panel); color: var(--ccmc-text);
+  border: 1px solid var(--ccmc-border-s); border-radius: 12px; box-shadow: var(--ccmc-shadow-pop);
+}
+.select-section + .select-section { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ccmc-border); }
+.select-heading { padding: 6px 12px; font-size: 0.75rem; font-weight: 600; color: var(--ccmc-text-hint); }
+.select-option {
+  min-height: 36px; padding: 6px 10px 6px 12px;
+  display: flex; align-items: center; gap: 10px;
+  border-radius: 6px; font-size: 0.875rem; color: var(--ccmc-text-sec); cursor: pointer;
+}
+.select-option[data-active] { background: var(--ccmc-surface2); }
+.select-option[aria-selected="true"] { color: var(--ccmc-text); font-weight: 600; }
+.select-code { width: 3.75rem; flex-shrink: 0; font-weight: 600; color: var(--ccmc-text); }
+.select-count { font-size: 0.8125rem; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ccmc-text-hint); }
+
 /* ── Navigation ─────────────────────────────────────────────────────────── */
 .nav-item {
   width: 100%; min-height: 40px; padding: 8px 12px;

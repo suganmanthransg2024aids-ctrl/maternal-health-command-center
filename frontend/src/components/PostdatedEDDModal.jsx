@@ -3,6 +3,7 @@ import { pressable } from '../pressable';
 import Dialog from './Dialog';
 import { X, Search, AlertTriangle, ChevronUp, ChevronDown, Filter } from 'lucide-react';
 import { apiFetch } from '../api';
+import Select from './Select';
 
 const API = '/api';
 
@@ -133,7 +134,7 @@ export default function PostdatedEDDModal({ onClose, openPatient }) {
             <input aria-label="Search by name, ID, mobile, PHC"
               value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by name, ID, mobile, PHC…"
-              className="w-full pl-9 pr-3 py-2 rounded-lg text-xs outline-none"
+              className="min-h-10 w-full pl-9 pr-3 py-2 rounded-lg text-xs outline-none"
               style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text)' }}
               onFocus={e => e.target.style.borderColor = 'var(--ccmc-info)'}
               onBlur={e  => e.target.style.borderColor = 'var(--ccmc-border)'}
@@ -143,20 +144,12 @@ export default function PostdatedEDDModal({ onClose, openPatient }) {
           <Filter className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--ccmc-text-hint)' }} />
 
           {/* PHC filter */}
-          <select aria-label="Filter by PHC" value={phcFilter} onChange={e => setPhcFilter(e.target.value)}
-            className="px-2 py-2 rounded-lg text-xs outline-none"
-            style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text)', minWidth: 140 }}>
-            <option value="">All PHCs</option>
-            {phcOptions.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
+          <Select compact label="Filter by PHC" value={phcFilter} onChange={setPhcFilter}
+            options={[{ value: '', label: 'All PHCs' }, ...phcOptions]} />
 
           {/* HRT filter */}
-          <select aria-label="Filter by HRT" value={hrtFilter} onChange={e => setHrtFilter(e.target.value)}
-            className="px-2 py-2 rounded-lg text-xs outline-none"
-            style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text)', minWidth: 130 }}>
-            <option value="">All HRTs</option>
-            {hrtOptions.map(h => <option key={h} value={h}>{h}</option>)}
-          </select>
+          <Select compact label="Filter by HRT" value={hrtFilter} onChange={setHrtFilter}
+            options={[{ value: '', label: 'All HRTs' }, ...hrtOptions]} />
 
           {(search || phcFilter || hrtFilter) && (
             <button onClick={() => { setSearch(''); setPhcFilter(''); setHrtFilter(''); }}
