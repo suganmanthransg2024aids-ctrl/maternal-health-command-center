@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, XCircle, Clock, RefreshCw, Users, Phone, CheckCheck } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Users, Phone, CheckCheck } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
 
@@ -67,8 +67,8 @@ export default function ApprovalQueue({ user, refreshTrigger }) {
 
   const panel = 'var(--ccmc-panel)';
   const border = '1px solid var(--ccmc-border)';
-  const text   = 'var(--ccmc-border)';
-  const sub    = 'var(--ccmc-border)';
+  const text = 'var(--ccmc-text)';
+  const sub = 'var(--ccmc-text-hint)';
   const bg = 'var(--ccmc-surface)';
   const divider = 'var(--ccmc-border)';
 
@@ -86,11 +86,6 @@ export default function ApprovalQueue({ user, refreshTrigger }) {
             </h1>
             <p className="page-subtitle mt-1" style={{ color: sub }}>{today} · {user.name}</p>
           </div>
-          <button onClick={() => { setLoading(true); load(); }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
-            style={{ background: bg, border, color: sub }}>
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
         </div>
 
         {/* Summary cards */}
@@ -182,8 +177,8 @@ export default function ApprovalQueue({ user, refreshTrigger }) {
           {data.pending.length === 0 ? (
             <div className="py-12 text-center">
               <CheckCheck className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--ccmc-good)' }} />
-              <p className="text-sm font-semibold" style={{ color: text }}>No pending approvals</p>
-              <p className="text-xs mt-1" style={{ color: sub }}>All status changes have been reviewed</p>
+              <p className="text-sm font-semibold" style={{ color: text }}>{loading ? 'Loading…' : 'No pending approvals'}</p>
+              <p className="text-xs mt-1" style={{ color: sub }}>{loading ? '' : 'All status changes have been reviewed'}</p>
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: divider }}>

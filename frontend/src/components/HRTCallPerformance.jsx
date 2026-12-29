@@ -85,7 +85,7 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose }) {
                     <td className="text-xs text-slate-400">{r.last_call_date || '—'}</td>
                     <td className="text-xs text-slate-400">{r.caller_name || '—'}</td>
                     <td><div className="text-xs text-slate-400 max-w-[140px] truncate">{r.remarks || '—'}</div></td>
-                    <td className="text-xs text-blue-300">{r.next_followup_date || '—'}</td>
+                    <td className="text-xs ">{r.next_followup_date || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -287,7 +287,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
     ))
   );
 
-  const panelBorder = '1px solid var(--ccmc-info-bg)';
+  const panelBorder = '1px solid var(--ccmc-border)';
   const panelBg     = 'var(--ccmc-panel)';
 
   return (
@@ -295,16 +295,16 @@ export default function HRTCallPerformance({ user, defaultDate }) {
       style={{ background: panelBg, border: panelBorder }}>
 
       {/* ── Toolbar ───────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-5 py-3 border-b"
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b"
         style={{ borderColor: 'var(--ccmc-border)' }}>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Phone className="w-4 h-4" style={{ color: 'var(--ccmc-info)' }} />
           <h2 className="text-sm font-semibold" style={{ color: 'var(--ccmc-text)' }}>
             HRT Call Performance
           </h2>
           <span className="text-xs font-semibold px-1.5 py-0.5 rounded"
             style={{ background: 'var(--ccmc-info-bg)', color: 'var(--ccmc-info)' }}>
-            {data.some(h => h.deo_source) ? 'INCLUDES JUNE 2026 RECORDS' : 'APP RECORDS'}
+            {data.some(h => h.deo_source) ? 'Includes June 2026 records' : 'App records'}
           </span>
           {/* Daily/Weekly tabs */}
           <div className="flex rounded-lg overflow-hidden ml-2"
@@ -357,11 +357,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
             <>
               {/* Summary strip */}
               {data.length > 0 && (
-                <div className="grid px-5 py-2.5 border-b gap-2"
-                  style={{
-                    borderColor: 'var(--ccmc-border)',
-                    gridTemplateColumns: `repeat(${STAT_COLS.length}, minmax(0,1fr))`,
-                  }}>
+                <div className="grid grid-cols-3 sm:grid-cols-6 xl:grid-cols-11 gap-3 px-5 py-3 border-b">
                   {STAT_COLS.map(c => (
                     <div key={c.key} className="text-center">
                       <div className="text-sm font-semibold" style={{ color: c.color }}>{totals[c.key] ?? 0}</div>

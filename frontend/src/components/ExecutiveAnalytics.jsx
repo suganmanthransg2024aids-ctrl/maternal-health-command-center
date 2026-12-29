@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { BarChart2, TrendingUp, Users, AlertTriangle, RefreshCw, Activity, ShieldAlert } from 'lucide-react';
+import { BarChart2, TrendingUp, Users, AlertTriangle, Activity, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '../api';
 
 const API = '/api';
@@ -14,7 +14,7 @@ function HBar({ label, value, max, color }) {
       <span className="text-xs truncate flex-shrink-0" style={{ width: 130, color: 'var(--ccmc-text-sec)' }}>
         {label}
       </span>
-      <div className="flex-1 h-3.5 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-border-s)' }}>
+      <div className="flex-1 h-3.5 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-surface2)' }}>
         <div className="h-full rounded-full transition-all duration-700"
           style={{ width: `${pct}%`, background: color, minWidth: value > 0 ? 4 : 0 }} />
       </div>
@@ -144,16 +144,12 @@ export default function ExecutiveAnalytics({ user, refreshTrigger }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">
-            Executive Analytics Dashboard
+            Executive Analytics
           </h1>
           <p className="page-subtitle mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
-            {user.role} · Live intelligence from {data.total?.toLocaleString()} maternal records across {data.total_phcs} PHCs
+            {user.role} · Figures from {data.total?.toLocaleString()} maternal records across {data.total_phcs} PHCs
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} className="btn-ghost">
-          <RefreshCw className="w-3.5 h-3.5" />
-          Refresh
-        </button>
       </div>
 
       {/* KPI Strip */}
@@ -203,8 +199,8 @@ export default function ExecutiveAnalytics({ user, refreshTrigger }) {
                 <div key={d.hrt}>
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded flex items-center justify-center text-xs font-semibold text-white"
-                        style={{ background: color }}>{d.hrt.slice(-1)}</div>
+                      <div className="w-6 h-6 rounded flex items-center justify-center text-xs font-semibold"
+                        style={{ background: 'var(--ccmc-surface2)', color: 'var(--ccmc-text)' }}>{d.hrt.slice(-1)}</div>
                       <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>{d.hrt_name}</span>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
@@ -212,7 +208,7 @@ export default function ExecutiveAnalytics({ user, refreshTrigger }) {
                       <span style={{ color: 'var(--ccmc-text-hint)' }}>{pct}%</span>
                     </div>
                   </div>
-                  <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-border-s)' }}>
+                  <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-surface2)' }}>
                     <div className="h-full rounded-full"
                       style={{ width: `${Math.round((d.high_risk / Math.max(maxHrtHR, 1)) * 100)}%`, background: color }} />
                   </div>
@@ -225,13 +221,12 @@ export default function ExecutiveAnalytics({ user, refreshTrigger }) {
         <SectionBox title="Delivered by HRT" icon={Activity} iconColor={'var(--ccmc-good)'}>
           <div className="space-y-3">
             {hrtData.map(d => {
-              const color = 'var(--ccmc-text-sec)';
               return (
                 <div key={d.hrt}>
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded flex items-center justify-center text-xs font-semibold text-white"
-                        style={{ background: color }}>{d.hrt.slice(-1)}</div>
+                      <div className="w-6 h-6 rounded flex items-center justify-center text-xs font-semibold"
+                        style={{ background: 'var(--ccmc-surface2)', color: 'var(--ccmc-text)' }}>{d.hrt.slice(-1)}</div>
                       <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>{d.hrt}</span>
                       <span className="text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>
                         {d.phcs.length} PHC{d.phcs.length !== 1 ? 's' : ''}
@@ -239,7 +234,7 @@ export default function ExecutiveAnalytics({ user, refreshTrigger }) {
                     </div>
                     <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-pill-success-text)' }}>{d.delivered ?? 0}</span>
                   </div>
-                  <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-border-s)' }}>
+                  <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-surface2)' }}>
                     <div className="h-full rounded-full"
                       style={{
                         width: `${Math.round(((d.delivered ?? 0) / Math.max(...hrtData.map(x => x.delivered ?? 0), 1)) * 100)}%`,

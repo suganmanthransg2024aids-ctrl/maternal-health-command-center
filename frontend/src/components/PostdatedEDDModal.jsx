@@ -200,18 +200,18 @@ export default function PostdatedEDDModal({ onClose, openPatient }) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((m, idx) => {
+                {filtered.map((m) => {
                   const cb = CALL_BADGE[m.call_status]  || CALL_BADGE['No Call'];
                   return (
                     <tr key={m.uid}
                       {...pressable(() => { openPatient(m.uid); }, null)}
                       className="cursor-pointer transition-all"
                       style={{
-                        background: idx % 2 === 0 ? 'transparent' : 'var(--ccmc-info-bg)',
+                        background: 'transparent',
                         borderBottom: '1px solid var(--ccmc-border)',
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-info-bg)'}
-                      onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'transparent' : 'var(--ccmc-info-bg)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
                       {/* ID */}
                       <td className="px-3 py-2.5">

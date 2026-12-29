@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { pressable } from '../pressable';
-import { Baby, Clock, AlertTriangle, Heart, RefreshCw, BarChart2, MapPin } from 'lucide-react';
+import { Baby, Clock, AlertTriangle, Heart, BarChart2, MapPin } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch } from '../api';
 
@@ -34,11 +34,11 @@ function DeliveryCard({ p, openPatient, accentColor }) {
   const pnDays = p.days_since_delivery;
   const label = p.is_delivered ? (pnDays !== null && pnDays !== undefined ? `PN Day ${pnDays}` : 'Delivered')
               : days === null  ? '—'
-              : days === 0     ? 'Due Today!'
-              : days < 0       ? `${Math.abs(days)}d post`
+              : days === 0     ? 'Due today'
+              : days < 0       ? `${Math.abs(days)}d overdue`
               :                  `${days}d left`;
   const dColor  = p.is_delivered ? 'var(--ccmc-good)'
-                : days === 0 ? 'var(--ccmc-critical)' : days !== null && days < 0 ? 'var(--ccmc-good)' : accentColor;
+                : days !== null && days <= 0 ? 'var(--ccmc-critical)' : accentColor;
   const dateSub = p.is_delivered && p.delivery_date ? `DEL ${p.delivery_date}` : `EDD ${p.edd || '—'}`;
 
   return (
@@ -66,7 +66,7 @@ function DeliveryCard({ p, openPatient, accentColor }) {
 
       <div className="flex items-center gap-3 text-xs mb-2" style={{ color: 'var(--ccmc-text-hint)' }}>
         {p.weeks && <span>Weeks: <b style={{ color: 'var(--ccmc-text)' }}>{p.weeks}</b></span>}
-        {p.cell_no && <span>📞 {p.cell_no}</span>}
+        {p.cell_no && <span>{p.cell_no}</span>}
         {p.gravida && <span>G: <b style={{ color: 'var(--ccmc-text)' }}>{p.gravida}</b></span>}
       </div>
 
@@ -127,7 +127,7 @@ function PHCSummaryBar({ data, max, color }) {
             <span className="text-xs truncate flex-shrink-0" style={{ width: 110, color: 'var(--ccmc-text-sec)' }}>
               {d.phc}
             </span>
-            <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-border-s)' }}>
+            <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: 'var(--ccmc-surface2)' }}>
               <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
             </div>
             <span className="text-xs font-semibold w-6 text-right" style={{ color }}>{d.count}</span>
@@ -204,14 +204,10 @@ export default function DeliveryMonitoring({ openPatient, refreshTrigger }) {
           <h1 className="page-title">
             Delivery Monitoring
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
+          <p className="page-subtitle mt-1">
             AN Upcoming Delivery Timeline + PN Post-Delivery Monitoring
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       {/* Summary KPI strip */}
@@ -289,8 +285,8 @@ export default function DeliveryMonitoring({ openPatient, refreshTrigger }) {
                           background: anTab === t.id ? t.color : `color-mix(in srgb, ${t.color} 31%, transparent)`,
                           minHeight: 4,
                         }} />
-                      <span className="text-xs text-center leading-tight"
-                        style={{ color: anTab === t.id ? t.color : 'var(--ccmc-text-hint)', wordBreak: 'break-word' }}>
+                      <span className="hidden sm:block text-xs text-center leading-tight"
+                        style={{ color: anTab === t.id ? t.color : 'var(--ccmc-text-hint)' }}>
                         {t.label}
                       </span>
                     </button>

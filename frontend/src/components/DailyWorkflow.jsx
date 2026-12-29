@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import Dialog from './Dialog';
-import { Phone, CheckCircle2, Clock, RefreshCw, X, PhoneOff, PhoneMissed, ChevronDown, Send, Activity } from 'lucide-react';
+import { Phone, CheckCircle2, Clock, X, PhoneOff, PhoneMissed, ChevronDown, Send, Activity } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
 import { useTheme } from '../theme';
@@ -363,7 +363,6 @@ export default function DailyWorkflow({ user, refreshTrigger }) {
   const divBdr = 'var(--ccmc-border)';
   const tx = 'var(--ccmc-text)';
   const sub = 'var(--ccmc-text-hint)';
-  const bg = 'var(--ccmc-surface)';
 
   const TABS = [
     { id: 'priority', label: 'Priority Queue', count: priorityCalls.length, accent: 'var(--ccmc-warning)' },
@@ -380,7 +379,7 @@ export default function DailyWorkflow({ user, refreshTrigger }) {
         padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 600, color: tx, margin: 0, }}>
+          <h1 className="page-title">
             Daily Workflow
           </h1>
           <p style={{ fontSize: 13, color: sub, margin: '4px 0 0' }}>{todayStr} · {user.name}</p>
@@ -397,13 +396,6 @@ export default function DailyWorkflow({ user, refreshTrigger }) {
               </span>
             </div>
           )}
-          <button onClick={() => { setLoading(true); load(); }} style={{
-            display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 10,
-            background: bg, border: bdr, color: sub, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-          }}>
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            Refresh
-          </button>
         </div>
       </div>
 

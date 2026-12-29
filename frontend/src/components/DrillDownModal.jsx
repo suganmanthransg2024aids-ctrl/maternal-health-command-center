@@ -187,7 +187,7 @@ export default function DrillDownModal({ metric, title, onClose, openPatient }) 
   /* ── Render ───────────────────────────────────────────────────────────────── */
   return (
     <Dialog label={title} onClose={onClose} className="fixed inset-0 z-50 flex flex-col"
-      style={{ background: 'var(--ccmc-modal-backdrop)' }}>
+      style={{ background: 'var(--ccmc-panel)' }}>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between px-6 py-4 flex-shrink-0"
@@ -295,7 +295,7 @@ export default function DrillDownModal({ metric, title, onClose, openPatient }) 
       <div className="flex-1 overflow-auto">
         {loading ? (
           <div className="flex flex-col items-center justify-center h-full gap-3">
-            <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-10 h-10 border-2 border-[var(--ccmc-accent)] border-t-transparent rounded-full animate-spin" />
             <p className="text-xs text-slate-500">Loading {metric} mothers…</p>
           </div>
         ) : error ? (

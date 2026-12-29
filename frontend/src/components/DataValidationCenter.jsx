@@ -33,7 +33,7 @@ function QualityGauge({ score }) {
       <div className="text-5xl font-semibold mt-1" style={{ color, }}>
         {score ?? '—'}%
       </div>
-      <div className="w-full h-2 rounded-full mt-2" style={{ background: 'var(--ccmc-border-s)' }}>
+      <div className="w-full h-2 rounded-full mt-2" style={{ background: 'var(--ccmc-surface2)' }}>
         <div className="h-full rounded-full transition-all duration-1000"
           style={{ width: `${score || 0}%`, background: color }} />
       </div>
@@ -70,11 +70,11 @@ function RecordsTable({ title, records, color }) {
           <tbody>
             {shown.map((r, i) => (
               <tr key={i}>
-                <td className="font-medium text-white">{r.mother_name || <span className="text-red-400 italic">MISSING</span>}</td>
+                <td className="font-medium text-white">{r.mother_name || <span className="text-critical italic">MISSING</span>}</td>
                 <td className="text-slate-400">{r.phc_display}</td>
                 <td><span className="text-xs font-semibold px-1.5 py-0.5 rounded"
                   style={{ background: 'var(--ccmc-pill-info-bg)', color: 'var(--ccmc-pill-info-text)' }}>{r.hrt_name}</span></td>
-                <td className={!r.cell_no ? 'text-red-400 italic' : 'text-slate-400'}>{r.cell_no || 'MISSING'}</td>
+                <td className={!r.cell_no ? 'text-critical italic' : 'text-slate-400'}>{r.cell_no || 'MISSING'}</td>
                 <td className="text-slate-500 text-xs">{r.rch_id || '—'}</td>
               </tr>
             ))}
@@ -114,14 +114,10 @@ export default function DataValidationCenter({ refreshTrigger }) {
           <h1 className="page-title">
             Data Validation Center
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="page-subtitle mt-1">
             Real-time data quality analysis across all {data?.total_records?.toLocaleString() ?? '…'} records
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Revalidate
-        </button>
       </div>
 
       {loading ? (

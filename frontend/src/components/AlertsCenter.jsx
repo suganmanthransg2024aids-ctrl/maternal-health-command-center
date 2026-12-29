@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Bell, AlertTriangle, AlertCircle, Zap, Phone, RefreshCw, PhoneOff, Users } from 'lucide-react';
+import { Bell, AlertTriangle, AlertCircle, Zap, Phone, PhoneOff, Users } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch } from '../api';
 
@@ -63,10 +63,6 @@ export default function AlertsCenter({ refreshTrigger }) {
             {data?.total ?? '…'} patient alerts · {hrtAlerts.length > 0 ? `${hrtAlerts.length} HRT non-connected alert${hrtAlerts.length > 1 ? 's' : ''}` : 'no HRT alerts'}
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       {/* ── HRT Non-Connected Call Alerts ──────────────────────────── */}

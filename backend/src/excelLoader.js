@@ -232,7 +232,7 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
       resident_type: resType[i],
       rch_id: rch,
       mother_name: cleanName,
-      address: address || addressCol[i],
+      address: addressCol[i] || address,
       cell_no: cellNo[i],
       husband_name: husband[i],
       gravida: gravida[i],

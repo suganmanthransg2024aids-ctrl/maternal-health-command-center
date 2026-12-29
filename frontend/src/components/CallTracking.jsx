@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import Dialog from './Dialog';
-import { Phone, RefreshCw, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { Phone, X, ChevronDown, ChevronUp } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
@@ -188,10 +188,6 @@ export default function CallTracking({ user, refreshTrigger }) {
             {total.toLocaleString()} mothers · shared across all HRT teams (checks for updates every 5 minutes)
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       {/* DEO Performance table */}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import Dialog from './Dialog';
-import { CalendarCheck, RefreshCw, X } from 'lucide-react';
+import { CalendarCheck, X } from 'lucide-react';
 import Pager from './Pager';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
@@ -73,10 +73,6 @@ export default function FollowUpTracking({ user, refreshTrigger }) {
             {total.toLocaleString()} mothers — visit scheduling and completion tracking
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       {/* Status summary */}

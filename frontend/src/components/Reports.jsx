@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { FileText, Download, Printer, RefreshCw, BarChart2, Phone, AlertTriangle } from 'lucide-react';
+import { FileText, Download, Printer, BarChart2, Phone, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../api';
 import { csvCell, escapeRecord } from '../exportUtils';
 import SaveError from './SaveError';
@@ -11,7 +11,6 @@ export default function Reports({ user, refreshTrigger }) {
   const [stats,     setStats]     = useState(null);
   const [validation,setValidation]= useState(null);
   const [phcData,   setPHCData]   = useState([]);
-  const [loading,   setLoading]   = useState(true);
   const [exportError, setExportError] = useState('');
 
   const load = useCallback(() => {
@@ -21,7 +20,7 @@ export default function Reports({ user, refreshTrigger }) {
         apiFetch(`${API}/phc-analytics`).then(r => r.json()),
     ]).then(([s, v, p]) => {
       setStats(s); setValidation(v); setPHCData(p);
-    }).catch(() => {}).finally(() => setLoading(false));
+    }).catch(() => {});
   }, []);
 
   useEffect(() => { load(); }, [load, refreshTrigger]);
@@ -214,14 +213,10 @@ export default function Reports({ user, refreshTrigger }) {
           <h1 className="page-title">
             Reports & Exports
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="page-subtitle mt-1">
             Generate and download CCMC maternal health reports
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       <SaveError message={exportError} />

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { pressable } from '../pressable';
-import { HeartCrack, RefreshCw, MapPin, Calendar, Phone } from 'lucide-react';
+import { HeartCrack, MapPin, Calendar, Phone } from 'lucide-react';
 import { apiFetch } from '../api';
 
 const API = '/api';
@@ -87,14 +87,10 @@ export default function AbortionMonitoring({ openPatient, refreshTrigger }) {
           <h1 className="page-title">
             Abortion Monitoring
           </h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--ccmc-text-hint)' }}>
+          <p className="page-subtitle mt-1">
             Abortions assigned in the app, grouped by PHC / UPHC
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       {/* KPI strip */}

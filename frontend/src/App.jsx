@@ -139,6 +139,7 @@ export default function App() {
     if (url !== window.location.pathname) window.history.pushState(null, '', url);
     setAddress({ page, uid });
     setDrawerUid(null);
+    setLoadFailed(false);
     document.getElementById('main')?.scrollTo(0, 0);
   }, []);
 
@@ -202,6 +203,7 @@ export default function App() {
       // 2. Trigger background check for any new Google Sheets changes
       const res = await apiFetch(`${API}/refresh`, { method: 'POST' });
       if (!res.ok) throw new Error('Refresh failed');
+      setLoadFailed(false);
       const data = await res.json();
       const src = data.source === 'google_sheets' ? 'Google Sheets' : 'database';
       const rec = data.records ? ` — ${data.records.toLocaleString()} records live` : '';

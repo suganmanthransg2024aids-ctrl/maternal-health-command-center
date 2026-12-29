@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { pressable } from '../pressable';
 import {
-  RefreshCw, Brain, AlertTriangle,
+  AlertTriangle,
   ChevronDown, ChevronUp, Search,
   Zap, ShieldAlert, CheckCircle, Phone, PhoneOff,
  List,
@@ -52,7 +52,7 @@ function ScoreBar({ score }) {
   const color = (score >= 60 ? 'var(--ccmc-critical)' : score >= 40 ? 'var(--ccmc-warning)' : score >= 20 ? 'var(--ccmc-info)' : 'var(--ccmc-good)');
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-1.5 rounded-full" style={{ background: 'var(--ccmc-border-s)' }}>
+      <div className="flex-1 h-1.5 rounded-full" style={{ background: 'var(--ccmc-surface2)' }}>
         <div className="h-full rounded-full transition-all"
           style={{ width: `${score}%`, background: color }} />
       </div>
@@ -178,7 +178,7 @@ function PHCCard({ p, expanded, onToggle, openPatient }) {
             )}
             <div className="rounded-lg p-3" style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)' }}>
               <div className="flex items-center gap-2 mb-1.5">
-                <Brain className="w-3.5 h-3.5" style={{ color: 'var(--ccmc-info)' }} />
+                
                 <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-info)' }}>Summary</span>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--ccmc-text-sec)' }}>{p.summary}</p>
@@ -370,24 +370,18 @@ export default function PHCAnalytics({ user, openPatient, refreshTrigger }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title flex items-center gap-2">
-            <Brain className="w-5 h-5" style={{ color: 'var(--ccmc-info)' }} />
             PHC Analytics
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="page-subtitle mt-1">
             {filtered.length} PHC / UPHCs · {totalMothers.toLocaleString()} mothers · graded by fixed rules
           </p>
         </div>
-        <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="btn-ghost">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
       </div>
 
       {/* Grade summary strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {Object.entries(GRADE_META).map(([g, m]) => (
-          <div key={g} className="rounded-xl p-3 text-center"
-            style={{ background: m.bg, border: `1px solid ${m.border}` }}>
+          <div key={g} className="card p-4">
             <div className="text-2xl font-semibold" style={{ color: m.color, }}>
               {gradeCount[g]}
             </div>
@@ -400,18 +394,15 @@ export default function PHCAnalytics({ user, openPatient, refreshTrigger }) {
       {/* Top 3 At-Risk PHCs */}
       {top3.length > 0 && (
         <div className="rounded-xl p-4"
-          style={{ background: 'var(--ccmc-pill-critical-bg)', border: '1px solid color-mix(in srgb, var(--ccmc-critical) 35%, transparent)' }}>
-          <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle className="w-4 h-4" style={{ color: 'var(--ccmc-critical)' }} />
-            <span className="text-sm font-semibold" style={{ color: 'var(--ccmc-pill-critical-text)' }}>Top 3 Priority PHCs</span>
-            <span className="text-xs text-slate-600">· highest scores</span>
+          style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
+          <div className="mb-3">
+            <h2 className="text-base font-semibold">Three highest-scoring centres</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {top3.map((p, i) => {
-              const grade = GRADE_META[p.grade] || GRADE_META.B;
               return (
                 <div key={p.phc_key} className="rounded-lg p-3"
-                  style={{ background: 'var(--ccmc-surface)', border: `1px solid ${grade.border}` }}>
+                  style={{ background: 'var(--ccmc-surface)' }}>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-semibold" style={{ color: 'var(--ccmc-critical)' }}>#{i + 1}</span>
                     <GradeBadge grade={p.grade} />
@@ -446,8 +437,8 @@ export default function PHCAnalytics({ user, openPatient, refreshTrigger }) {
                 border: `1px solid ${filterHRT === h.hrt_code ? `color-mix(in srgb, ${color} 25%, transparent)` : 'var(--ccmc-border)'}`,
               }}>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold text-white"
-                  style={{ background: color }}>{h.hrt_code.slice(-1)}</div>
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold"
+                  style={{ background: 'var(--ccmc-surface2)', color: 'var(--ccmc-text)' }}>{h.hrt_code.slice(-1)}</div>
                 <div>
                   <div className="text-xs font-semibold" style={{ color: 'var(--ccmc-text)' }}>{h.hrt_code}</div>
                   <div className="text-xs text-slate-500">{h.hrt_name}</div>
@@ -458,7 +449,7 @@ export default function PHCAnalytics({ user, openPatient, refreshTrigger }) {
                 {h.phcs.length} PHC{h.phcs.length !== 1 ? 's' : ''} ·
                 <span style={{ color: 'var(--ccmc-info)' }}> {h.due_soon} due soon</span>
               </div>
-              <div className="mt-2 h-1 rounded-full" style={{ background: 'var(--ccmc-border-s)' }}>
+              <div className="mt-2 h-1 rounded-full" style={{ background: 'var(--ccmc-surface2)' }}>
                 <div className="h-full rounded-full"
                   style={{ width: `${Math.round(h.delivered / (h.total || 1) * 100)}%`, background: color }} />
               </div>
@@ -468,7 +459,7 @@ export default function PHCAnalytics({ user, openPatient, refreshTrigger }) {
       </div>
 
       {/* View tabs */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {[
           { id: 'ai',    label: 'Summaries' },
           { id: 'table', label: 'Table View' },

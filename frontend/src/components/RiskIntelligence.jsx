@@ -190,14 +190,14 @@ function CountTable({ factors, totalMothers, selected, onSelect }) {
                 style={{
                   background: isSel
                     ? `color-mix(in srgb, ${f.color} 8%, transparent)`
-                    : (i % 2 === 0 ? 'transparent' : 'var(--ccmc-text-hint)'),
+                    : 'transparent',
                   cursor: 'pointer',
                   borderBottom: '1px solid var(--ccmc-border)',
                   transition: 'background 0.15s',
                 }}
                 onMouseEnter={e => { if (!isSel) e.currentTarget.style.background = `color-mix(in srgb, ${f.color} 8%, transparent)`; }}
                 onMouseLeave={e => {
-                  if (!isSel) e.currentTarget.style.background = i % 2 === 0 ? 'transparent' : 'var(--ccmc-surface)';
+                  if (!isSel) e.currentTarget.style.background = 'transparent';
                 }}>
                 {/* # */}
                 <td className="px-4 py-3 text-xs font-semibold" style={{ color: 'var(--ccmc-text-hint)' }}>{i + 1}</td>
@@ -461,7 +461,7 @@ export default function RiskIntelligence({ user, openPatient, refreshTrigger }) 
           <h1 className="page-title">
             Risk Factors
           </h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
+          <p className="page-subtitle mt-1">
             {loading ? 'Loading…'
               : `Official CCMC classification · ${factors.length} categories · ${totalMothers.toLocaleString()} mothers screened · click any row to view patients`
             }
