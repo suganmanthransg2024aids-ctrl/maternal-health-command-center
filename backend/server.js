@@ -45,6 +45,8 @@ import editsRouter from './src/routes/edits.js';
 import alertsRouter from './src/routes/alerts.js';
 import callsRouter from './src/routes/calls.js';
 import activityRouter from './src/routes/activity.js';
+import postnatalRiskRouter from './src/routes/postnatalRisk.js';
+import { initPostnatalRisk, startRiskRecorder } from './src/postnatalRisk.js';
 import { requireLogin } from './src/auth.js';
 import { runOnce } from './src/idempotency.js';
 
@@ -109,6 +111,7 @@ app.use('/api', alertsRouter);
 // POST /calls/:uid would otherwise swallow POST /calls/log first.
 app.use('/api', activityRouter);
 app.use('/api', callsRouter);
+app.use('/api', postnatalRiskRouter);
 
 // ── Static React frontend ──────────────────────────────────────────────────
 app.use(express.static(FRONTEND_DIST));
@@ -138,6 +141,13 @@ async function main() {
     // managed database has its own durability and the local disk is ephemeral.
     backupDb();
     setInterval(backupDb, 24 * 3600 * 1000);
+  }
+  // Optional: if its tables cannot be created, only this feature is unavailable.
+  try {
+    await initPostnatalRisk();
+    startRiskRecorder();
+  } catch (e) {
+    console.error('[POSTNATAL RISK] Not available:', e.message);
   }
   syncState.autoEnabled = (await getSettingValue('auto_sync_enabled', '1')) === '1';
 

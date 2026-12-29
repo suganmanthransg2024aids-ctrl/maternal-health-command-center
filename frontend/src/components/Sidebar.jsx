@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShieldCheck, Users, Activity, Baby, Phone, CalendarCheck, Bell,
-  BarChart2, FileText, LogOut, TrendingUp, ClipboardList, CheckSquare, X, HeartCrack,
+  BarChart2, FileText, LogOut, TrendingUp, ClipboardList, CheckSquare, X, HeartCrack, HeartPulse,
 } from 'lucide-react';
 
 const everyone = () => true;
@@ -23,6 +23,7 @@ const NAV_SECTIONS = [
     { id: 'patients', label: 'Patient Explorer', icon: Users, show: everyone },
     { id: 'risk', label: 'Risk Factors', icon: Activity, show: everyone },
     { id: 'delivery', label: 'Delivery Monitoring', icon: Baby, show: everyone },
+    { id: 'postnatal-risk', label: 'Postnatal Risk', icon: HeartPulse, show: everyone },
     { id: 'abortions', label: 'Abortions', icon: HeartCrack, show: everyone },
   ] },
   { label: 'Reporting', items: [

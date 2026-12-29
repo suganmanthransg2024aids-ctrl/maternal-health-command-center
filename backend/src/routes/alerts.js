@@ -315,6 +315,7 @@ router.get('/deliveries', (req, res) => {
   const stages = {
     an_overdue: anOverdue, an_today: anToday, an_w7: anW7, an_8_14: an8_14, an_15_30: an15_30, an_31_60: an31_60, an_61_90: an61_90, an_90plus: an90plus,
     pn_1_7: pn1_7, pn_8_14: pn8_14, pn_15_21: pn15_21, pn_21_28: pn21_28, pn_28_42: pn28_42, pn_42plus: pn42plus,
+    pn_unknown: pn.filter((r) => r._pn_days === null),
   };
   if (req.query.stage) {
     if (!Object.hasOwn(stages, req.query.stage)) return res.status(400).json({ error: 'Unknown stage' });

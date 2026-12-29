@@ -44,6 +44,9 @@ export const usingPostgres = Boolean(DATABASE_URL);
 // ── Stable mother identity ─────────────────────────────────────────────────
 const RCH_RE = /^\d{10,13}$/;
 
+/** True when she can be identified for certain, wherever her row moves. */
+export const hasRchId = (record) => RCH_RE.test(String(record?.rch_id || '').trim());
+
 export function stableKey(record) {
   const rch = String(record?.rch_id || '').trim();
   return RCH_RE.test(rch) ? `RCH_${rch}` : String(record?.uid || '');
@@ -289,6 +292,8 @@ export async function setUserPassword(username, hash) {
   const q = await pool.query('UPDATE users SET password=$1 WHERE username=$2', [hash, username]);
   return q.rowCount > 0;
 }
+
+export const pgQuery = (text, params) => pool.query(text, params);
 
 export async function closeStore() {
   if (pool) await pool.end();

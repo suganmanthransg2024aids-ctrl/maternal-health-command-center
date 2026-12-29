@@ -1,7 +1,7 @@
 /** Each screen has its own address, so Back, Refresh and bookmarks work. */
 export const PAGES = [
   'overview', 'executive', 'workflow', 'approvals', 'alerts', 'calls', 'followups',
-  'patients', 'patient-profile', 'risk', 'delivery', 'abortions', 'phc', 'validation', 'reports',
+  'patients', 'patient-profile', 'risk', 'delivery', 'postnatal-risk', 'abortions', 'phc', 'validation', 'reports',
 ];
 
 const OFFICER_PAGES = new Set(['executive', 'approvals']);

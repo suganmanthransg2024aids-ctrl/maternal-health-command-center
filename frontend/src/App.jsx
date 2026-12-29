@@ -18,6 +18,7 @@ import AlertsCenter         from './components/AlertsCenter';
 import PHCAnalytics         from './components/PHCAnalytics';
 import Reports              from './components/Reports';
 import ExecutiveAnalytics   from './components/ExecutiveAnalytics';
+import PostnatalRisk        from './components/PostnatalRisk';
 import PatientDrawer        from './components/PatientDrawer';
 import DailyWorkflow        from './components/DailyWorkflow';
 import ApprovalQueue        from './components/ApprovalQueue';
@@ -321,6 +322,8 @@ export default function App() {
         return <RiskIntelligence {...commonProps} />;
       case 'delivery':
         return <DeliveryMonitoring {...commonProps} />;
+      case 'postnatal-risk':
+        return <PostnatalRisk {...commonProps} />;
       case 'abortions':
         return <AbortionMonitoring {...commonProps} />;
       case 'calls':

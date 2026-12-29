@@ -27,6 +27,7 @@ const PN_TABS_BASE = [
   { id: 'pn_21_28', label: 'Day 21–28',  color: 'var(--ccmc-good)',  desc: '21–28 days post delivery' },
   { id: 'pn_28_42', label: 'Day 28–42',  color: 'var(--ccmc-good)',  desc: '28–42 days post delivery' },
   { id: 'pn_42plus',label: '> 42 Days',  color: 'var(--ccmc-good)',  desc: 'Beyond 42 days post delivery' },
+  { id: 'pn_unknown', label: 'Date missing', color: 'var(--ccmc-warning)', desc: 'Add a delivery date to place them' },
 ];
 
 function DeliveryCard({ p, openPatient, accentColor }) {
@@ -191,7 +192,7 @@ export default function DeliveryMonitoring({ openPatient, refreshTrigger }) {
   const totalAN = (counts.an_overdue||0)+(counts.an_today||0)+(counts.an_w7||0)+(counts.an_8_14||0)
                 + (counts.an_15_30||0)+(counts.an_31_60||0)+(counts.an_61_90||0)+(counts.an_90plus||0);
   const totalPN = (counts.pn_1_7||0)+(counts.pn_8_14||0)+(counts.pn_15_21||0)
-                + (counts.pn_21_28||0)+(counts.pn_28_42||0)+(counts.pn_42plus||0);
+                + (counts.pn_21_28||0)+(counts.pn_28_42||0)+(counts.pn_42plus||0)+(counts.pn_unknown||0);
 
   const maxAnPhc = Math.max(...anPHCSummary.map(d => d.count), 1);
   const maxPnPhc = Math.max(...pnPHCSummary.map(d => d.count), 1);
@@ -335,7 +336,7 @@ export default function DeliveryMonitoring({ openPatient, refreshTrigger }) {
             </div>
 
             {/* PN Summary cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
               {PN_TABS.map(t => (
                 <button key={t.id} onClick={() => setPnTab(t.id)}
                   className="rounded-xl p-3 text-center transition-all"
