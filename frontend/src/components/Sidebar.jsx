@@ -46,10 +46,7 @@ export default function Sidebar({ activePage, setActivePage, user, onLogout, mob
         style={{ background: 'var(--ccmc-panel)', borderRight: '1px solid var(--ccmc-border)' }}
       >
         <div className="h-16 px-4 flex items-center gap-3 flex-shrink-0" style={{ borderBottom: '1px solid var(--ccmc-border)' }}>
-          <span className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
-            style={{ background: 'white', border: '1px solid var(--ccmc-border)' }}>
-            <img src="/images/ccmc-logo.png" alt="" className="w-8 h-8 object-contain" />
-          </span>
+          <img src="/images/ccmc-logo.webp" alt="" className="h-11 w-auto flex-shrink-0" />
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-semibold leading-tight">CCMC Health</span>
             <span className="block text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>Maternal Health Tracker</span>

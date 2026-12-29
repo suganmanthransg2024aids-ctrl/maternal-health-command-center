@@ -21,10 +21,7 @@ const USER_GROUPS = [
 function Logo({ src, name, detail }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-14 h-14 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
-        style={{ background: 'white', border: '1px solid var(--ccmc-border)' }}>
-        <img src={src} alt="" className="w-12 h-12 object-contain" />
-      </span>
+      <img src={src} alt="" className="h-12 sm:h-15 w-auto flex-shrink-0" />
       <span>
         <span className="block text-sm font-semibold">{name}</span>
         <span className="block text-xs" style={{ color: 'var(--ccmc-text-hint)' }}>{detail}</span>
@@ -63,8 +60,8 @@ export default function LoginPage({ onLogin }) {
     <main className="min-h-screen flex flex-col">
       <header className="px-5 sm:px-10 py-5 flex flex-wrap items-center justify-between gap-5"
         style={{ borderBottom: '1px solid var(--ccmc-border)' }}>
-        <Logo src="/images/ccmc-logo.png" name="Coimbatore City Municipal Corporation" detail="Maternal Healthcare Division" />
-        <Logo src="/images/tn-gov.png" name="Government of Tamil Nadu" detail="National Health Mission" />
+        <Logo src="/images/ccmc-logo.webp" name="Coimbatore City Municipal Corporation" detail="Maternal Healthcare Division" />
+        <Logo src="/images/tn-emblem.webp" name="Government of Tamil Nadu" detail="National Health Mission" />
       </header>
 
       <div className="flex-1 w-full max-w-[78rem] mx-auto px-5 sm:px-10 py-10 grid lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_28rem] gap-10 lg:gap-16 xl:gap-24 items-center">
