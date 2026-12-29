@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Dialog from './Dialog';
 import { X, Pencil, RotateCcw } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
@@ -125,7 +126,7 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
     || patient.is_aborted;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+    <Dialog label="Edit Patient Details" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
       style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}
       onClick={onClose}>
       <div className="w-full max-w-2xl rounded-2xl flex flex-col"
@@ -147,7 +148,7 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
               </p>
             </div>
           </div>
-          <button onClick={onClose}><X className="w-4 h-4" style={{ color: 'var(--ccmc-text-hint)' }} /></button>
+          <button aria-label="Close" onClick={onClose}><X className="w-4 h-4" style={{ color: 'var(--ccmc-text-hint)' }} /></button>
         </div>
 
         {/* Scrollable form body */}
@@ -209,6 +210,6 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

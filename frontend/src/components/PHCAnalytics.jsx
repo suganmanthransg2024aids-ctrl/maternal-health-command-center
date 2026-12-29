@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { pressable } from '../pressable';
 import {
   RefreshCw, Brain, AlertTriangle,
   ChevronDown, ChevronUp, Search,
@@ -146,7 +147,7 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
       style={{ background: 'var(--ccmc-panel)', border: `1px solid ${expanded ? grade.border : 'var(--ccmc-border)'}` }}>
 
       {/* Main row */}
-      <div className="flex items-center gap-3 px-4 py-3 cursor-pointer" onClick={onToggle}>
+      <div className="flex items-center gap-3 px-4 py-3 cursor-pointer" {...pressable(onToggle)}>
         <GradeBadge grade={p.grade} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -249,7 +250,7 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
             <div className="px-4 pb-2">
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                <input
+                <input aria-label="Search name or phone"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Search name or phone..."
@@ -290,7 +291,7 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
                             : 'transparent';
                       return (
                         <tr key={m.uid}
-                          onClick={() => openPatient && openPatient(m.uid)}
+                          {...pressable(() => openPatient && openPatient(m.uid), null)}
                           style={{ background: rowBg, borderBottom: '1px solid var(--ccmc-border)', cursor: openPatient ? 'pointer' : 'default' }}
                           onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-hover)'}
                           onMouseLeave={e => e.currentTarget.style.background = rowBg}>
@@ -474,7 +475,7 @@ export default function PHCAnalytics({ user, openPatient }) {
           const color = hrtColor(h.hrt_code, dark);
           return (
             <div key={h.hrt_code}
-              onClick={() => setFilterHRT(filterHRT === h.hrt_code ? '' : h.hrt_code)}
+              {...pressable(() => setFilterHRT(filterHRT === h.hrt_code ? '' : h.hrt_code))}
               className="rounded-xl p-4 cursor-pointer transition-all"
               style={{
                 background: filterHRT === h.hrt_code ? `${color}10` : 'var(--ccmc-panel)',

@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { pressable } from '../pressable';
+import Dialog from './Dialog';
 import { useTheme } from '../ThemeContext';
 import {
   Activity, X, Users, ChevronRight, Search,
@@ -50,7 +52,7 @@ function DonutChart({ factors, selected, onSelect, bright }) {
                 stroke="var(--ccmc-panel)" strokeWidth={2}
                 style={{ cursor: 'pointer', transition: 'all 0.15s' }}
                 onMouseEnter={() => setHov(sl)} onMouseLeave={() => setHov(null)}
-                onClick={() => onSelect(selected === sl.factor ? null : sl.factor)} />
+                {...pressable(() => onSelect(selected === sl.factor ? null : sl.factor))} />
             );
           })}
           <circle cx="110" cy="110" r="54" fill="var(--ccmc-panel)" />
@@ -110,7 +112,7 @@ function BarChartView({ factors, selected, onSelect, bright }) {
         const active = isSel || isHov;
         return (
           <div key={f.factor}
-            onClick={() => onSelect(isSel ? null : f.factor)}
+            {...pressable(() => onSelect(isSel ? null : f.factor))}
             onMouseEnter={() => setHov(f.factor)}
             onMouseLeave={() => setHov(null)}
             className="flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-all"
@@ -188,7 +190,7 @@ function CountTable({ factors, totalMothers, selected, onSelect, bright }) {
             const dbPct = (totalMothers ? (f.displayCount / totalMothers) * 100 : 0).toFixed(1);
             return (
               <tr key={f.factor}
-                onClick={() => onSelect(isSel ? null : f.factor)}
+                {...pressable(() => onSelect(isSel ? null : f.factor), null)}
                 style={{
                   background: isSel
                     ? (bright ? `${f.color}0C` : `${f.color}12`)
@@ -293,7 +295,7 @@ function PatientPanel({ factor, factorColor, user, openPatient, bright, onClear 
         }}
       />
       {/* Drawer */}
-      <div style={{
+      <Dialog label="Patients with this risk factor" onClose={onClear} style={{
         position: 'fixed', top: 0, right: 0, bottom: 0,
         width: 500, zIndex: 50,
         background: 'var(--ccmc-panel)',
@@ -329,7 +331,7 @@ function PatientPanel({ factor, factorColor, user, openPatient, bright, onClear 
           </div>
           <div className="relative mt-3">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: 'var(--ccmc-text-hint)' }} />
-            <input type="text" placeholder="Search by name, phone, PHC…"
+            <input aria-label="Search by name, phone, PHC" type="text" placeholder="Search by name, phone, PHC…"
               value={search} onChange={e => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-2 rounded-lg text-[11px] outline-none"
               style={{
@@ -413,7 +415,7 @@ function PatientPanel({ factor, factorColor, user, openPatient, bright, onClear 
             </button>
           </div>
         )}
-      </div>
+      </Dialog>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Dialog from './Dialog';
 import { CalendarCheck, RefreshCw, X, CheckCircle, AlertCircle } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
@@ -108,7 +109,7 @@ export default function FollowUpTracking({ user }) {
 
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+        <select aria-label="Filter by status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
           className="px-3 py-2 rounded-lg text-xs text-white outline-none"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <option value="">All Statuses</option>
@@ -116,7 +117,7 @@ export default function FollowUpTracking({ user }) {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <select value={filterPHC} onChange={e => setFilterPHC(e.target.value)}
+        <select aria-label="Filter by PHC" value={filterPHC} onChange={e => setFilterPHC(e.target.value)}
           className="px-3 py-2 rounded-lg text-xs text-white outline-none"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <option value="">All PHCs</option>
@@ -125,7 +126,7 @@ export default function FollowUpTracking({ user }) {
           ))}
         </select>
         {user.full_access && (
-          <select value={filterHRT} onChange={e => setFilterHRT(e.target.value)}
+          <select aria-label="Filter by HRT" value={filterHRT} onChange={e => setFilterHRT(e.target.value)}
             className="px-3 py-2 rounded-lg text-xs text-white outline-none"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
             <option value="">All HRTs</option>
@@ -220,7 +221,7 @@ export default function FollowUpTracking({ user }) {
 
       {/* Follow-up modal */}
       {fuModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog label="Log Follow-Up Visit" onClose={() => setFuModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-lg rounded-2xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
@@ -294,7 +295,7 @@ export default function FollowUpTracking({ user }) {
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

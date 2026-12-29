@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { pressable } from '../pressable';
+import Dialog from './Dialog';
 import {
   Search, Filter, ChevronLeft, ChevronRight, User, Phone, MapPin,
   Activity, Calendar, AlertTriangle, Heart, Eye, ArrowLeft,
@@ -266,7 +268,7 @@ function PatientProfile({ uid, onBack, user }) {
 
       {/* Call form modal */}
       {callForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog label="Log Call" onClose={() => setCallForm(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
@@ -310,12 +312,12 @@ function PatientProfile({ uid, onBack, user }) {
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Follow-up form modal */}
       {fuForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog label="Log Follow-Up" onClose={() => setFuForm(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
@@ -358,7 +360,7 @@ function PatientProfile({ uid, onBack, user }) {
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Assign-to-Delivery modal */}
@@ -464,13 +466,13 @@ export default function PatientExplorer({ user, openPatient, defaultUid, onBack 
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-          <input value={search} onChange={handleSearch} placeholder="Search name, phone, RCH ID…"
+          <input aria-label="Search name, phone, RCH ID" value={search} onChange={handleSearch} placeholder="Search name, phone, RCH ID…"
             className="w-full pl-9 pr-4 py-2 rounded-lg text-xs text-white outline-none"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}
             onFocus={e => e.target.style.borderColor = '#2563EB'}
             onBlur={e => e.target.style.borderColor = 'var(--ccmc-border)'} />
         </div>
-        <select value={filterPHC} onChange={e => { setFilterPHC(e.target.value); setPage(1); }}
+        <select aria-label="Filter by PHC" value={filterPHC} onChange={e => { setFilterPHC(e.target.value); setPage(1); }}
           className="px-3 py-2 rounded-lg text-xs text-white outline-none"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <option value="">All PHCs</option>
@@ -479,7 +481,7 @@ export default function PatientExplorer({ user, openPatient, defaultUid, onBack 
           ))}
         </select>
         {user.full_access && (
-          <select value={filterHRT} onChange={e => { setFilterHRT(e.target.value); setPage(1); }}
+          <select aria-label="Filter by HRT" value={filterHRT} onChange={e => { setFilterHRT(e.target.value); setPage(1); }}
             className="px-3 py-2 rounded-lg text-xs text-white outline-none"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
             <option value="">All HRTs</option>
@@ -519,7 +521,7 @@ export default function PatientExplorer({ user, openPatient, defaultUid, onBack 
               ) : patients.map((p, i) => {
                 const daysLeft = p.days_to_edd;
                 return (
-                  <tr key={p.uid} className="cursor-pointer" onClick={() => setProfileUid(p.uid)}>
+                  <tr key={p.uid} className="cursor-pointer" {...pressable(() => setProfileUid(p.uid), null)}>
                     <td className="text-slate-600 text-[10px]">{(page-1)*PER_PAGE + i + 1}</td>
                     <td>
                       <div className="font-semibold text-white max-w-[160px] truncate">{p.mother_name || '—'}</div>
@@ -587,12 +589,12 @@ export default function PatientExplorer({ user, openPatient, defaultUid, onBack 
               Showing {((page-1)*PER_PAGE)+1}–{Math.min(page*PER_PAGE, total)} of {total.toLocaleString()}
             </span>
             <div className="flex items-center gap-2">
-              <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page === 1}
+              <button aria-label="Previous page" onClick={() => setPage(p => Math.max(1, p-1))} disabled={page === 1}
                 className="p-1 rounded" style={{ color: page === 1 ? 'var(--ccmc-text-hint)' : 'var(--ccmc-pill-info-text)' }}>
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <span className="text-xs text-white font-semibold">{page} / {totalPages}</span>
-              <button onClick={() => setPage(p => Math.min(totalPages, p+1))} disabled={page === totalPages}
+              <button aria-label="Next page" onClick={() => setPage(p => Math.min(totalPages, p+1))} disabled={page === totalPages}
                 className="p-1 rounded" style={{ color: page === totalPages ? 'var(--ccmc-text-hint)' : 'var(--ccmc-pill-info-text)' }}>
                 <ChevronRight className="w-4 h-4" />
               </button>

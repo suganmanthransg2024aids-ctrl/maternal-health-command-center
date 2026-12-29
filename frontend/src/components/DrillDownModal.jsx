@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { pressable } from '../pressable';
+import Dialog from './Dialog';
 import { X, Search, Download, FileText } from 'lucide-react';
 import { apiFetch } from '../api';
 import { csvCell, escapeHtml, escapeRecord } from '../exportUtils';
@@ -32,7 +34,7 @@ function Th({ children, col, sortCol, sortDir, onSort, className = '' }) {
   const active = col === sortCol;
   return (
     <th
-      onClick={() => onSort(col)}
+      {...pressable(() => onSort(col), null)}
       className={`px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap ${className}`}
       style={{ color: active ? '#3B82F6' : '#475569', background: 'var(--ccmc-panel)' }}
     >
@@ -187,7 +189,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
 
   /* ── Render ───────────────────────────────────────────────────────────────── */
   return (
-    <div className="fixed inset-0 z-50 flex flex-col"
+    <Dialog label={title} onClose={onClose} className="fixed inset-0 z-50 flex flex-col"
       style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
 
       {/* ── Header ── */}
@@ -242,7 +244,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: 'var(--ccmc-text-hint)' }} />
-          <input
+          <input aria-label="Search name, mobile, RCH ID"
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search name, mobile, RCH ID…"
             className="pl-8 pr-3 py-2 rounded-lg text-xs outline-none w-64"
@@ -253,7 +255,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         </div>
 
         {/* PHC filter */}
-        <select value={phcFilter} onChange={e => setPhcFilter(e.target.value)}
+        <select aria-label="Filter by PHC" value={phcFilter} onChange={e => setPhcFilter(e.target.value)}
           className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
           style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: phcFilter ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
           <option value="">All PHCs</option>
@@ -261,7 +263,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         </select>
 
         {/* HRT filter */}
-        <select value={hrtFilter} onChange={e => setHrtFilter(e.target.value)}
+        <select aria-label="Filter by HRT" value={hrtFilter} onChange={e => setHrtFilter(e.target.value)}
           className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
           style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: hrtFilter ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
           <option value="">All HRTs</option>
@@ -269,7 +271,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         </select>
 
         {/* Sort quick-select */}
-        <select value={sortCol} onChange={e => setSortCol(e.target.value)}
+        <select aria-label="Sort by" value={sortCol} onChange={e => setSortCol(e.target.value)}
           className="py-2 pl-3 pr-7 rounded-lg text-xs outline-none appearance-none"
           style={{ background: 'var(--ccmc-input-bg)', border: '1px solid rgba(37,99,235,0.4)', color: 'var(--ccmc-pill-info-text)' }}>
           {SORT_COLS.map(c => <option key={c.key} value={c.key}>Sort: {c.label}</option>)}
@@ -331,7 +333,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
                 const dl  = dayLabel(m);
                 return (
                   <tr key={m.uid}
-                    onClick={() => openPatient(m.uid)}
+                    {...pressable(() => openPatient(m.uid), null)}
                     className="border-b cursor-pointer transition-colors"
                     style={{ borderColor: 'var(--ccmc-border)' }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--ccmc-hover)'}
@@ -388,6 +390,6 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         </div>
         <div className="text-[10px] text-slate-600">Click any row to open Patient Details →</div>
       </div>
-    </div>
+    </Dialog>
   );
 }

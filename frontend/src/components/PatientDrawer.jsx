@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Dialog from './Dialog';
 import {
   X, User, Phone, MapPin, Activity, AlertTriangle,
   Heart, ExternalLink, CheckCircle, Clock,
@@ -110,7 +111,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
       />
 
       {/* Drawer panel */}
-      <div
+      <Dialog label="Patient Profile" onClose={onClose}
         className="fixed right-0 top-0 bottom-0 z-50 flex flex-col overflow-hidden"
         style={{
           width: 'min(580px, 100vw)',
@@ -180,6 +181,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
               </button>
             )}
             <button
+              aria-label="Close"
               onClick={onClose}
               className="p-1.5 rounded-lg transition-colors"
               style={{ color: 'var(--ccmc-text-hint)' }}
@@ -269,12 +271,12 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                       );
                     })}
                   </div>
-                  <textarea rows={2} value={logNotes} onChange={e => setLogNotes(e.target.value)}
+                  <textarea aria-label="Notes (optional)" rows={2} value={logNotes} onChange={e => setLogNotes(e.target.value)}
                     placeholder="Notes (optional)…"
                     className="w-full rounded-lg px-3 py-2 text-xs resize-none outline-none"
                     style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: 'var(--ccmc-text)' }} />
                   <div className="relative">
-                    <select value={logStatus} onChange={e => setLogStatus(e.target.value)}
+                    <select aria-label="Status change" value={logStatus} onChange={e => setLogStatus(e.target.value)}
                       className="w-full rounded-lg px-3 py-2 text-xs outline-none appearance-none"
                       style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', color: logStatus ? 'var(--ccmc-text)' : 'var(--ccmc-text-hint)' }}>
                       <option value="">Request status change (optional)</option>
@@ -528,7 +530,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
             </>
           )}
         </div>
-      </div>
+      </Dialog>
 
       {/* Assign-to-Delivery modal */}
       {showDelivery && p && (

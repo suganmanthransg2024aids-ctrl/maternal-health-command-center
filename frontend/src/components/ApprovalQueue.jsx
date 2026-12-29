@@ -224,7 +224,7 @@ export default function ApprovalQueue({ user }) {
                       </button>
                       {rejectId === item.id ? (
                         <div className="flex flex-col gap-1">
-                          <input value={rejectReason} onChange={e => setRejectReason(e.target.value)}
+                          <input aria-label="Reason (optional)" value={rejectReason} onChange={e => setRejectReason(e.target.value)}
                             placeholder="Reason (optional)"
                             className="px-2 py-1 rounded-lg text-[10px] outline-none w-32"
                             style={{ background: bg, border, color: text }} />

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { pressable } from '../pressable';
 import { HeartCrack, RefreshCw, MapPin, Calendar, Phone } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
@@ -26,7 +27,7 @@ function AbortionCard({ m, openPatient }) {
   const dark = theme !== 'bright';
   return (
     <div
-      onClick={() => openPatient(m.uid)}
+      {...pressable(() => openPatient(m.uid))}
       className="rounded-xl p-4 cursor-pointer transition-all"
       style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = shade('#F87171', dark)}

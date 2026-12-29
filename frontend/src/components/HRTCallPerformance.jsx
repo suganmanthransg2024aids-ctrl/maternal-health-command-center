@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import Dialog from './Dialog';
 import { Phone, RefreshCw, ChevronDown, ChevronUp, X, AlertTriangle, Calendar, BarChart2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
@@ -51,7 +52,7 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
   }, [hrtCode, status, date, role]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <Dialog label="Call details" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
       <div className="w-full max-w-5xl rounded-2xl flex flex-col" style={{ maxHeight: '88vh', background: 'var(--ccmc-panel)', border: `1px solid ${bright ? '#E2E8F0' : 'rgba(30,58,95,0.9)'}` }}>
         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: bright ? '#E2E8F0' : 'rgba(30,58,95,0.7)' }}>
@@ -59,7 +60,7 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
             <h3 className="text-sm font-bold text-white">{hrtName} — {status || 'All Calls'}</h3>
             <p className="text-[10px] text-slate-500 mt-0.5">{rows.length} mothers · {date || 'All dates'}</p>
           </div>
-          <button onClick={onClose}><X className="w-4 h-4 text-slate-400" /></button>
+          <button aria-label="Close" onClick={onClose}><X className="w-4 h-4 text-slate-400" /></button>
         </div>
         <div className="flex-1 overflow-auto">
           {loading ? (
@@ -97,7 +98,7 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -144,7 +145,7 @@ function WeeklyCard({ hrt, maxDay, bright }) {
               </span>
             )}
           </div>
-          <div className="text-[9px] mt-0.5" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+          <div className="text-[9px] mt-0.5" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
             {hrt.phcs.slice(0, 3).join(' · ')}{hrt.phcs.length > 3 ? ` +${hrt.phcs.length - 3}` : ''}
           </div>
         </div>
@@ -152,9 +153,9 @@ function WeeklyCard({ hrt, maxDay, bright }) {
         <div className="text-right flex-shrink-0">
           <div className="text-[11px] font-bold" style={{ color }}>
             {hrt.week_attempted + deoWeekConnected}{' '}
-            <span style={{ color: bright ? '#94A3B8' : '#475569', fontWeight: 400 }}>calls</span>
+            <span style={{ color: bright ? '#64748B' : '#94A3B8', fontWeight: 400 }}>calls</span>
           </div>
-          <div className="text-[9px]" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+          <div className="text-[9px]" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
             <span style={{ color: '#16A34A' }}>{totalConnected}✓</span>
             {' '}
             <span style={{ color: '#DC2626' }}>{hrt.week_not_connected}✗</span>
@@ -164,7 +165,7 @@ function WeeklyCard({ hrt, maxDay, bright }) {
 
       {/* Progress bar — weekly connected vs total mothers */}
       <div className="mb-3">
-        <div className="flex justify-between text-[9px] mb-1" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+        <div className="flex justify-between text-[9px] mb-1" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
           <span>Week: {totalConnected} connected of {hrt.total_mothers} assigned{deoWeekConnected > 0 ? ` (incl. ${deoWeekConnected} DEO)` : ''}</span>
           <span style={{ color }}>{pct}%</span>
         </div>
@@ -193,7 +194,7 @@ function WeeklyCard({ hrt, maxDay, bright }) {
               {/* Day label */}
               <div className="text-[8px] font-bold"
                 style={{
-                  color: d.is_today ? color : (bright ? '#94A3B8' : '#475569'),
+                  color: d.is_today ? color : (bright ? '#64748B' : '#94A3B8'),
                   textDecoration: d.is_today ? 'underline' : 'none',
                 }}>
                 {d.day}
@@ -207,7 +208,7 @@ function WeeklyCard({ hrt, maxDay, bright }) {
                   </div>
                 ) : effective === 0 ? (
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[8px]" style={{ color: bright ? '#CBD5E1' : '#334155' }}>0</span>
+                    <span className="text-[8px]" style={{ color: bright ? '#CBD5E1' : '#94A3B8' }}>0</span>
                   </div>
                 ) : (
                   <>
@@ -219,7 +220,7 @@ function WeeklyCard({ hrt, maxDay, bright }) {
               </div>
               {/* Attempt / DEO count */}
               <div className="text-[8px] font-bold"
-                style={{ color: isDeoBased ? '#06B6D4' : (d.is_today ? color : (bright ? '#475569' : '#64748B')) }}>
+                style={{ color: isDeoBased ? '#06B6D4' : (d.is_today ? color : (bright ? '#475569' : '#94A3B8')) }}>
                 {d.is_future ? '' : effective}
               </div>
               {/* Connected / missed */}
@@ -323,7 +324,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                 className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold transition-all"
                 style={{
                   background: tab === t ? (bright ? '#2563EB' : '#3B82F6') : 'transparent',
-                  color:      tab === t ? '#FFFFFF' : (bright ? '#64748B' : '#475569'),
+                  color:      tab === t ? '#FFFFFF' : (bright ? '#64748B' : '#94A3B8'),
                 }}>
                 <Icon className="w-3 h-3" /> {label}
               </button>
@@ -333,7 +334,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
 
         <div className="flex items-center gap-2">
           {tab === 'daily' && (
-            <input type="date" value={date} onChange={e => setDate(e.target.value)}
+            <input type="date" aria-label="Date" value={date} onChange={e => setDate(e.target.value)}
               className="px-2 py-1 rounded text-xs outline-none"
               style={{
                 background: bright ? '#F8FAFC' : 'rgba(15,23,42,0.8)',
@@ -343,17 +344,17 @@ export default function HRTCallPerformance({ user, defaultDate }) {
               }} />
           )}
           {tab === 'weekly' && weekly.week_start && (
-            <span className="text-[10px]" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+            <span className="text-[10px]" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
               {weekly.week_start} → {weekly.week_end}
             </span>
           )}
-          <button onClick={tab === 'daily' ? loadDaily : loadWeekly} disabled={loading}
+          <button aria-label="Refresh call figures" onClick={tab === 'daily' ? loadDaily : loadWeekly} disabled={loading}
             className="p-1.5 rounded transition-all"
             style={{ background: bright ? '#EFF6FF' : 'rgba(37,99,235,0.2)', color: bright ? '#2563EB' : '#3B82F6' }}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button onClick={() => setExpanded(v => !v)} className="p-1.5 rounded"
-            style={{ color: bright ? '#94A3B8' : '#475569' }}>
+          <button aria-label="Show or hide call figures" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="p-1.5 rounded"
+            style={{ color: bright ? '#64748B' : '#94A3B8' }}>
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
@@ -374,7 +375,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                   {STAT_COLS.map(c => (
                     <div key={c.key} className="text-center">
                       <div className="text-sm font-bold" style={{ color: c.color }}>{totals[c.key] ?? 0}</div>
-                      <div className="text-[8px] uppercase tracking-wide" style={{ color: bright ? '#94A3B8' : '#475569' }}>{c.label}</div>
+                      <div className="text-[8px] uppercase tracking-wide" style={{ color: bright ? '#64748B' : '#94A3B8' }}>{c.label}</div>
                     </div>
                   ))}
                 </div>
@@ -388,7 +389,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                       style={{ borderColor: bright ? '#DBEAFE' : '#233754', borderTopColor: bright ? '#2563EB' : '#3B82F6' }} />
                   </div>
                 ) : data.length === 0 ? (
-                  <div className="text-center py-8 text-xs" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                  <div className="text-center py-8 text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                     No call data for selected date
                   </div>
                 ) : (
@@ -396,9 +397,9 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                     <thead>
                       <tr style={{ borderBottom: bright ? '1px solid #F1F5F9' : '1px solid rgba(30,58,95,0.5)' }}>
                         <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
-                          style={{ color: bright ? '#64748B' : '#475569' }}>HRT</th>
+                          style={{ color: bright ? '#64748B' : '#94A3B8' }}>HRT</th>
                         <th className="text-left px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider"
-                          style={{ color: bright ? '#64748B' : '#475569' }}>PHCs</th>
+                          style={{ color: bright ? '#64748B' : '#94A3B8' }}>PHCs</th>
                         {STAT_COLS.map(c => (
                           <th key={c.key} className="text-center px-2 py-2.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap"
                             style={{ color: c.color }}>{c.label}</th>
@@ -406,7 +407,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                         <th className="text-center px-2 py-2.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap"
                           style={{ color: '#34D399' }}>DEO Calls</th>
                         <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
-                          style={{ color: bright ? '#64748B' : '#475569' }}>Last Call</th>
+                          style={{ color: bright ? '#64748B' : '#94A3B8' }}>Last Call</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -439,7 +440,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                             </td>
 
                             <td className="px-3 py-3">
-                              <div className="text-[9px] max-w-[200px] leading-relaxed" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                              <div className="text-[9px] max-w-[200px] leading-relaxed" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                                 {hrt.phcs.join(' · ')}
                               </div>
                             </td>
@@ -476,11 +477,11 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                                   {hrt.deo_calls}
                                 </span>
                               ) : (
-                                <span className="text-[10px]" style={{ color: bright ? '#CBD5E1' : '#334155' }}>—</span>
+                                <span className="text-[10px]" style={{ color: bright ? '#CBD5E1' : '#94A3B8' }}>—</span>
                               )}
                             </td>
                             <td className="px-3 py-3">
-                              <div className="text-[10px] whitespace-nowrap" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                              <div className="text-[10px] whitespace-nowrap" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                                 {hrt.last_call_date
                                   ? <>{hrt.last_call_date}{hrt.last_call_time && <span className="ml-1">{hrt.last_call_time}</span>}</>
                                   : '—'}
@@ -505,13 +506,13 @@ export default function HRTCallPerformance({ user, defaultDate }) {
                     style={{ borderColor: bright ? '#DBEAFE' : '#233754', borderTopColor: bright ? '#2563EB' : '#3B82F6' }} />
                 </div>
               ) : weekly.hrts.length === 0 ? (
-                <div className="text-center py-10 text-xs" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                <div className="text-center py-10 text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                   No weekly call data available
                 </div>
               ) : (
                 <>
                   {/* Legend */}
-                  <div className="flex items-center gap-4 mb-4 text-[10px]" style={{ color: bright ? '#64748B' : '#475569' }}>
+                  <div className="flex items-center gap-4 mb-4 text-[10px]" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                     <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#16A34A' }} /> Connected</span>
                     <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#DC2626' }} /> Not Connected</span>
                     <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#60A5FA' }} /> Other</span>

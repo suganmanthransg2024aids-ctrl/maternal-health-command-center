@@ -59,7 +59,7 @@ function LoginAlertToast({ toast, onClose }) {
             DASHBOARD ALERTS
           </span>
         </div>
-        <button onClick={onClose} className="w-5 h-5 flex items-center justify-center rounded"
+        <button aria-label="Close alert" onClick={onClose} className="w-5 h-5 flex items-center justify-center rounded"
           style={{ color: dark ? '#94A3B8' : '#94A3B8' }}>
           <X className="w-3.5 h-3.5" />
         </button>
@@ -335,6 +335,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--ccmc-bg)' }}>
+      <a href="#main" className="skip-link">Skip to main content</a>
       <Sidebar
         activePage={activePage}
         setActivePage={(id) => { setActivePage(id); setSidebarOpen(false); }}
@@ -359,6 +360,8 @@ export default function App() {
           onMenuToggle={() => setSidebarOpen(true)}
         />
         <main
+          id="main"
+          tabIndex={-1}
           className="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-7"
           style={{ background: 'var(--ccmc-bg)' }}
         >

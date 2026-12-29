@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Dialog from './Dialog';
 import { Phone, RefreshCw, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
@@ -234,14 +235,14 @@ export default function CallTracking({ user, refreshTrigger }) {
 
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+        <select aria-label="Filter by status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
           className="px-3 py-2 rounded-lg text-xs text-white outline-none"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <option value="">All Statuses</option>
           {CALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
           <option value="Pending">Pending</option>
         </select>
-        <select value={filterPHC} onChange={e => setFilterPHC(e.target.value)}
+        <select aria-label="Filter by PHC" value={filterPHC} onChange={e => setFilterPHC(e.target.value)}
           className="px-3 py-2 rounded-lg text-xs text-white outline-none"
           style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
           <option value="">All PHCs</option>
@@ -250,7 +251,7 @@ export default function CallTracking({ user, refreshTrigger }) {
           ))}
         </select>
         {user.full_access && (
-          <select value={filterHRT} onChange={e => setFilterHRT(e.target.value)}
+          <select aria-label="Filter by HRT" value={filterHRT} onChange={e => setFilterHRT(e.target.value)}
             className="px-3 py-2 rounded-lg text-xs text-white outline-none"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
             <option value="">All HRTs</option>
@@ -336,7 +337,7 @@ export default function CallTracking({ user, refreshTrigger }) {
 
       {/* Call modal */}
       {callModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        <Dialog label="Log Call" onClose={() => setCallModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-lg rounded-2xl p-6"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}>
@@ -408,7 +409,7 @@ export default function CallTracking({ user, refreshTrigger }) {
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

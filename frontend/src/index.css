@@ -159,6 +159,19 @@ button:disabled,
   border-radius: 4px;
 }
 
+/* ── Skip link ──────────────────────────────────────────────────────────────── */
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 10000;
+  padding: 10px 16px; border-radius: 8px;
+  background: #1D4ED8; color: #FFFFFF; font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 /* ── Shared type scale ──────────────────────────────────────────────────────── */
 .page-title    { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; color: var(--ccmc-text); }
 .page-subtitle { font-size: 14px;    font-weight: 400; color: var(--ccmc-text-sec); }
@@ -166,6 +179,10 @@ button:disabled,
 .card-title    { font-size: 15px;    font-weight: 700; color: var(--ccmc-text); }
 .metric-value  { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ccmc-text); font-variant-numeric: tabular-nums; }
 .field-label   { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ccmc-text-hint); }
+
+/* ── Dark-mode text needs a lighter grey to be readable ─────────────────────── */
+[data-theme="dark"] .text-slate-500,
+[data-theme="dark"] .text-slate-600 { color: #94A3B8 !important; }
 
 /* ── Bright-mode Tailwind overrides ─────────────────────────────────────────── */
 [data-theme="bright"] .text-white           { color: #0F172A               !important; }

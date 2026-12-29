@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { pressable } from '../pressable';
+import Dialog from './Dialog';
 import { X, Search, AlertTriangle, ChevronUp, ChevronDown, Filter } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
@@ -75,7 +77,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
 
   const Th = ({ col, label, right }) => (
     <th
-      onClick={() => toggleSort(col)}
+      {...pressable(() => toggleSort(col), null)}
       className={`px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}
       style={{ color: sortCol === col ? shade('#3B82F6', dark) : 'var(--ccmc-text-sec)', background: 'var(--ccmc-surface)', position: 'sticky', top: 0, zIndex: 1 }}
     >
@@ -86,7 +88,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <Dialog label="Postdated EDD mothers" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(6px)' }}>
 
       <div className="flex flex-col w-full max-w-7xl rounded-2xl overflow-hidden"
@@ -133,7 +135,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
           {/* Search */}
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: 'var(--ccmc-text-hint)' }} />
-            <input
+            <input aria-label="Search by name, ID, mobile, PHC"
               value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search by name, ID, mobile, PHC…"
               className="w-full pl-9 pr-3 py-2 rounded-lg text-xs outline-none"
@@ -146,7 +148,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
           <Filter className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--ccmc-text-hint)' }} />
 
           {/* PHC filter */}
-          <select value={phcFilter} onChange={e => setPhcFilter(e.target.value)}
+          <select aria-label="Filter by PHC" value={phcFilter} onChange={e => setPhcFilter(e.target.value)}
             className="px-2 py-2 rounded-lg text-xs outline-none"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text)', minWidth: 140 }}>
             <option value="">All PHCs</option>
@@ -154,7 +156,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
           </select>
 
           {/* HRT filter */}
-          <select value={hrtFilter} onChange={e => setHrtFilter(e.target.value)}
+          <select aria-label="Filter by HRT" value={hrtFilter} onChange={e => setHrtFilter(e.target.value)}
             className="px-2 py-2 rounded-lg text-xs outline-none"
             style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)', color: 'var(--ccmc-text)', minWidth: 130 }}>
             <option value="">All HRTs</option>
@@ -207,7 +209,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
                   const cb = CALL_BADGE[m.call_status]  || CALL_BADGE['No Call'];
                   return (
                     <tr key={m.uid}
-                      onClick={() => { openPatient(m.uid); }}
+                      {...pressable(() => { openPatient(m.uid); }, null)}
                       className="cursor-pointer transition-all"
                       style={{
                         background: idx % 2 === 0 ? 'transparent' : 'rgba(15,76,129,0.04)',
@@ -321,6 +323,6 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
           </div>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

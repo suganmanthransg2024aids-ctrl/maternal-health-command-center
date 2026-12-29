@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Dialog from './Dialog';
 import { X, Baby, HeartCrack, CheckCircle2, RotateCcw } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
@@ -83,7 +84,7 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
   const setType     = tab === 'delivery' ? setMode : setAbType;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+    <Dialog label="Pregnancy Outcome" onClose={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4"
       style={{ background: 'var(--ccmc-modal-backdrop)', backdropFilter: 'blur(8px)' }}
       onClick={onClose}>
       <div className="w-full max-w-md rounded-2xl p-6"
@@ -102,7 +103,7 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
               Pregnancy Outcome
             </h3>
           </div>
-          <button onClick={onClose}><X className="w-4 h-4" style={{ color: 'var(--ccmc-text-hint)' }} /></button>
+          <button aria-label="Close" onClick={onClose}><X className="w-4 h-4" style={{ color: 'var(--ccmc-text-hint)' }} /></button>
         </div>
         <p className="text-xs mb-4" style={{ color: 'var(--ccmc-text-hint)' }}>
           {patient.mother_name || 'Unknown'} · {patient.phc_display || ''}
@@ -230,6 +231,6 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

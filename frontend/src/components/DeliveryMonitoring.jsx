@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { pressable } from '../pressable';
 import { Baby, Clock, AlertTriangle, Heart, RefreshCw, BarChart2, MapPin } from 'lucide-react';
 import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
@@ -52,7 +53,7 @@ function DeliveryCard({ p, openPatient, accentColor }) {
 
   return (
     <div
-      onClick={() => openPatient(p.uid)}
+      {...pressable(() => openPatient(p.uid))}
       className="rounded-xl p-4 cursor-pointer transition-all"
       style={{ background: 'var(--ccmc-panel)', border: '1px solid var(--ccmc-border)' }}
       onMouseEnter={e => e.currentTarget.style.borderColor = accentColor}

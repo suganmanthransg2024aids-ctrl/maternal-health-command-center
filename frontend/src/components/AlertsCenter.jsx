@@ -96,7 +96,7 @@ export default function AlertsCenter({ user }) {
               style={{ background: 'rgba(220,38,38,0.15)', color: '#DC2626' }}>
               {hrtAlerts.length} HRT{hrtAlerts.length > 1 ? 's' : ''}
             </span>
-            <span className="text-[10px] ml-1" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+            <span className="text-[10px] ml-1" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
               · HRTs with ≥5 unreachable mothers today
             </span>
           </div>
@@ -128,7 +128,7 @@ export default function AlertsCenter({ user }) {
                     </span>
                   </div>
                   {/* PHCs */}
-                  <div className="text-[9px] mb-2.5" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                  <div className="text-[9px] mb-2.5" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                     {(ha.phcs || []).slice(0, 4).join(' · ')}{(ha.phcs || []).length > 4 ? ` +${ha.phcs.length - 4}` : ''}
                   </div>
                   {/* Status breakdown */}
@@ -151,7 +151,7 @@ export default function AlertsCenter({ user }) {
                     <span className="text-[10px] font-semibold" style={{ color: '#DC2626' }}>
                       {ha.not_connected} mothers unreachable today
                     </span>
-                    <span className="text-[9px] ml-auto" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                    <span className="text-[9px] ml-auto" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                       of {ha.total_mothers} assigned
                     </span>
                   </div>
@@ -252,7 +252,7 @@ export default function AlertsCenter({ user }) {
           className="px-3 py-1.5 rounded-lg text-xs font-bold"
           style={{
             background: !filter ? (bright ? '#EFF6FF' : 'rgba(59,130,246,0.15)') : (bright ? '#F8FAFC' : 'rgba(30,41,59,0.5)'),
-            color:      !filter ? (bright ? '#2563EB' : '#3B82F6') : (bright ? '#94A3B8' : '#64748B'),
+            color:      !filter ? (bright ? '#2563EB' : '#3B82F6') : (bright ? '#64748B' : '#94A3B8'),
             border:     `1px solid ${!filter ? (bright ? 'rgba(37,99,235,0.3)' : 'rgba(59,130,246,0.3)') : (bright ? '#E2E8F0' : 'rgba(30,58,95,0.5)')}`,
           }}>
           All Types
@@ -264,7 +264,7 @@ export default function AlertsCenter({ user }) {
               className="px-3 py-1.5 rounded-lg text-xs font-bold"
               style={{
                 background: filter === t ? s.bg : (bright ? '#F8FAFC' : 'rgba(30,41,59,0.5)'),
-                color:      filter === t ? s.color : (bright ? '#94A3B8' : '#64748B'),
+                color:      filter === t ? s.color : (bright ? '#64748B' : '#94A3B8'),
                 border:     `1px solid ${filter === t ? s.border : (bright ? '#E2E8F0' : 'rgba(30,58,95,0.5)')}`,
               }}>
               {t}
@@ -291,7 +291,7 @@ export default function AlertsCenter({ user }) {
               </thead>
               <tbody>
                 {alerts.length === 0 ? (
-                  <tr><td colSpan={7} className="text-center py-8 text-xs" style={{ color: bright ? '#94A3B8' : '#475569' }}>
+                  <tr><td colSpan={7} className="text-center py-8 text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>
                     No alerts in current filter
                   </td></tr>
                 ) : alerts.slice(0, 300).map((a, i) => {
@@ -318,14 +318,14 @@ export default function AlertsCenter({ user }) {
                       <td className="font-semibold max-w-[160px]" style={{ color: bright ? '#1E293B' : '#F1F5F9' }}>
                         <div className="truncate">{a.mother_name || '—'}</div>
                       </td>
-                      <td className="text-xs" style={{ color: bright ? '#64748B' : '#475569' }}>{a.phc_display}</td>
+                      <td className="text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>{a.phc_display}</td>
                       <td>
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded"
                           style={{ background: bright ? '#EFF6FF' : 'rgba(59,130,246,0.15)', color: bright ? '#2563EB' : '#93C5FD' }}>
                           {a.hrt_name}
                         </span>
                       </td>
-                      <td className="text-xs" style={{ color: bright ? '#64748B' : '#475569' }}>{a.cell_no || 'Missing'}</td>
+                      <td className="text-xs" style={{ color: bright ? '#64748B' : '#94A3B8' }}>{a.cell_no || 'Missing'}</td>
                       <td className="text-xs" style={{ color: a.days_to_edd < 0 ? '#DC2626' : (bright ? '#64748B' : '#94A3B8') }}>
                         {a.days_to_edd !== null && a.days_to_edd !== undefined
                           ? (a.days_to_edd < 0 ? `${Math.abs(a.days_to_edd)}d overdue` : `${a.days_to_edd}d left`)

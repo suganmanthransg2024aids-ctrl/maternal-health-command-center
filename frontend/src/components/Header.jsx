@@ -218,6 +218,8 @@ export default function Header({ user, backendOK, lastSync, syncing, onRefresh, 
         {/* Bell */}
         <div className="relative">
           <button
+            aria-label={`Notifications, ${unread} unread`}
+            aria-expanded={showBell}
             onClick={() => setShowBell(!showBell)}
             className="btn-ghost p-2 rounded-lg relative"
             style={{ padding: '7px' }}

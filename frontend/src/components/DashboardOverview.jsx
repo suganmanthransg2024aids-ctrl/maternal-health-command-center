@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { pressable } from '../pressable';
 import { useTheme } from '../ThemeContext';
 import {
   Users, AlertTriangle, Heart, Calendar, Phone, CalendarCheck,
@@ -41,7 +42,7 @@ function KPICard({ icon: Icon, label, value, color, sub, onClick, gradient, icon
 
   return (
     <div
-      onClick={onClick}
+      {...(onClick ? pressable(onClick) : {})}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="kpi-card"
@@ -367,7 +368,7 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
             {p1Alerts.length === 0 ? (
               <div className="px-6 py-8 text-center text-[13px]" style={{ color: 'var(--ccmc-text-hint)' }}>Loading alerts…</div>
             ) : p1Alerts.map((a, i) => (
-              <div key={i} onClick={() => openPatient(a.uid)}
+              <div key={i} {...pressable(() => openPatient(a.uid))}
                 className="flex items-center gap-3 px-5 py-3.5 cursor-pointer transition-colors"
                 onMouseEnter={(e) => { e.currentTarget.style.background = bright ? '#FEF2F2' : 'rgba(220,38,38,0.06)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
@@ -472,7 +473,7 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
                 <tr><td colSpan={6} className="text-center py-8" style={{ color: 'var(--ccmc-text-hint)' }}>Loading PHC data…</td></tr>
               ) : phcData.map(p => (
                 <tr key={p.phc_key} style={{ cursor: 'pointer' }}
-                  onClick={() => setDrillDown({ metric: `phc:${p.phc_key}`, title: `${p.phc_display} — All Mothers` })}>
+                  {...pressable(() => setDrillDown({ metric: `phc:${p.phc_key}`, title: `${p.phc_display} — All Mothers` }), null)}>
                   <td className="font-semibold" style={{ color: 'var(--ccmc-text)' }}>{p.phc_display}</td>
                   <td>
                     <span className="chip mr-2" style={{ background: hrtChipBg, color: hrtChipClr, border: hrtChipBd }}>{p.hrt_code}</span>

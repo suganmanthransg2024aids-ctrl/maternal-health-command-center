@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Dialog from './Dialog';
 import { Phone, CheckCircle2, Clock, RefreshCw, X, PhoneOff, PhoneMissed, ChevronDown, Send, Activity } from 'lucide-react';
 import { apiFetch, saveJson } from '../api';
 import SaveError from './SaveError';
@@ -35,13 +36,13 @@ function eddInfo(p) {
     return { text: d != null ? `PN · ${d}d` : 'Delivered', color: '#60A5FA' };
   }
   const d = p.days_to_edd;
-  if (d == null) return { text: '—', color: '#4B5E7A' };
+  if (d == null) return { text: '—', color: '#94A3B8' };
   if (d < 0)   return { text: `Overdue ${Math.abs(d)}d`,  color: '#FB7185' };
   if (d === 0) return { text: 'Due today',                 color: '#FB7185' };
   if (d <= 3)  return { text: `Due in ${d}d`,             color: '#FB923C' };
   if (d <= 7)  return { text: `Due in ${d}d`,             color: '#FBBF24' };
   if (d <= 14) return { text: `Due in ${d}d`,             color: '#34D399' };
-  return { text: `EDD in ${d}d`, color: '#4B5E7A' };
+  return { text: `EDD in ${d}d`, color: '#94A3B8' };
 }
 
 function OutcomeBadge({ outcome }) {
@@ -89,7 +90,7 @@ function LogCallModal({ mother, onClose, onSaved }) {
         style={{ background: 'rgba(3,8,15,0.85)', backdropFilter: 'blur(8px)' }}
         onClick={onClose} />
 
-      <div className="fixed z-[70] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(420px,95vw)] rounded-2xl overflow-hidden"
+      <Dialog label="Log Call" onClose={onClose} className="fixed z-[70] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(420px,95vw)] rounded-2xl overflow-hidden"
         style={{ background: panel, border: `1px solid ${bdr}`, boxShadow: '0 32px 80px rgba(0,0,0,0.6)' }}>
 
         {/* Header */}
@@ -99,7 +100,7 @@ function LogCallModal({ mother, onClose, onSaved }) {
             <div className="text-sm font-bold tracking-tight" style={{ color: tx }}>Log Call</div>
             <div className="text-[11px] mt-0.5 font-medium" style={{ color: sub }}>{mother.name}</div>
           </div>
-          <button onClick={onClose}
+          <button aria-label="Close" onClick={onClose}
             className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
             style={{ background: bright ? '#E8EDF5' : 'rgba(255,255,255,0.06)', color: sub }}>
             <X className="w-4 h-4" />
@@ -135,7 +136,7 @@ function LogCallModal({ mother, onClose, onSaved }) {
           {/* Notes */}
           <div>
             <div className="text-[9px] font-bold uppercase tracking-widest mb-1.5" style={{ color: sub }}>Notes</div>
-            <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)}
+            <textarea aria-label="Any remarks about this call" rows={2} value={notes} onChange={e => setNotes(e.target.value)}
               placeholder="Any remarks about this call…"
               className="w-full rounded-xl px-3 py-2.5 text-xs resize-none outline-none"
               style={{ background: field, border: `1px solid ${bdr}`, color: tx }} />
@@ -148,7 +149,7 @@ function LogCallModal({ mother, onClose, onSaved }) {
               <span className="font-normal normal-case opacity-60 ml-1">— optional, needs CHO approval</span>
             </div>
             <div className="relative">
-              <select value={newStatus} onChange={e => setNewStatus(e.target.value)}
+              <select aria-label="Status change" value={newStatus} onChange={e => setNewStatus(e.target.value)}
                 className="w-full rounded-xl px-3 py-2.5 text-xs outline-none appearance-none"
                 style={{ background: field, border: `1px solid ${bdr}`, color: newStatus ? tx : sub }}>
                 <option value="">— No change —</option>
@@ -173,7 +174,7 @@ function LogCallModal({ mother, onClose, onSaved }) {
             {saving ? 'Saving…' : 'Save Call Log'}
           </button>
         </div>
-      </div>
+      </Dialog>
     </>
   );
 }
