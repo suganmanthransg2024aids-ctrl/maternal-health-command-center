@@ -119,6 +119,21 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
     }
   }
 
+  // Self-healing fix for sheets (e.g. SELVAPURAM) where the address column has
+  // no header and the "ADDRESS" header sits over 10-digit phone numbers.
+  const phoneHeaders = new Set(['CELL NO', 'PHONE NO', 'PHONE NUMBER', 'PH NUMBER', 'MOBILE NO', 'MOBILE NUMBER', 'MOBILE', 'PHONE']);
+  const addrPos = headers.findIndex((h) => h.toUpperCase() === 'ADDRESS');
+  if (addrPos > 0 && headers[addrPos - 1] === '' && !headers.some((h) => phoneHeaders.has(h.toUpperCase()))) {
+    const phoneHits = rawDataRows
+      .slice(0, 20)
+      .map((r) => cellToStr(r[addrPos]).replace(/\D+/g, ''))
+      .filter((s) => s.length >= 10 && s.length <= 12);
+    if (phoneHits.length >= 5) {
+      headers[addrPos - 1] = 'ADDRESS';
+      headers[addrPos] = 'CELL NO';
+    }
+  }
+
   // Drop fully-empty rows, stringify all cells
   const dataRows = rawDataRows
     .map((r) => headers.map((_, i) => cellToStr(r[i])))
@@ -130,7 +145,7 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
 
   const rowNo = col(dataRows, idx(['S.NO', 'S.NO.', 'S NO', 'SNO', 'SL NO', '-']));
   const uphcName = col(dataRows, idx(['UPHC NAME', 'UPHC']));
-  const hscName = col(dataRows, idx(['HSC NAME', 'HSC', 'SECTOR', 'sector']));
+  const hscName = col(dataRows, idx(['HSC NAME', 'HSC', 'SECTOR', 'sector', 'SE']));
   const resType = col(dataRows, idx(['RESIDENT/VISITOR', 'RESIDENT / VISITORS', 'RESIDENT / VISITOR', 'RESIDENT']));
   const rchId = col(dataRows, idx(['RCH ID', 'RCH  ID', 'RCH NUMBER', 'PICME']));
   const motherName = col(dataRows, idx(['MOTHER NAME AND ADDRESS', 'NAME AND ADD', 'NAME AND ADDRESS',
