@@ -67,8 +67,8 @@ export default function LoginPage({ onLogin }) {
           <p className="mt-4 text-base max-w-md" style={{ color: 'var(--ccmc-text-sec)' }}>
             Follow every high-risk pregnancy across the city&rsquo;s health centres, from registration to postnatal care.
           </p>
-          <img src="/images/mother-baby.png" alt="A mother holding her baby"
-            className="hidden lg:block mt-8 w-56 h-56 object-cover object-top rounded-xl" />
+          <img src="/images/mother-baby.webp" alt="A smiling mother holding her sleeping baby" width="600" height="400"
+            className="hidden lg:block mt-8 w-full max-w-md h-auto rounded-xl" />
         </div>
 
         <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-5 w-full max-w-md lg:justify-self-end">
