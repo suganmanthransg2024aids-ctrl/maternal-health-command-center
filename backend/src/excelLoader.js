@@ -17,6 +17,7 @@ import { usingPostgres, getWorkbookMeta, getWorkbookBytes, saveWorkbookBytes, sa
 import { parseRisk } from './riskEngine.js';
 import { parseDate, daysToEdd, parseDeliveryDate, splitNameAddress, formatDDMMYYYY } from './parseUtils.js';
 import { applyOverrides, overridesVersion } from './overrides.js';
+import { todayStr } from './clock.js';
 
 export const cache = { records: null, ts: null };
 
@@ -150,6 +151,7 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
   const rchId = col(dataRows, idx(['RCH ID', 'RCH  ID', 'RCH NUMBER', 'PICME']));
   const motherName = col(dataRows, idx(['MOTHER NAME AND ADDRESS', 'NAME AND ADD', 'NAME AND ADDRESS',
     'MOTHER NAME', 'MOTHERNAME', 'NAME AND AD', 'NAME']));
+  const addressCol = col(dataRows, idx(['ADDRESS']));
   const cellNo = col(dataRows, idx(['CELL NO', 'PHONE NO', 'PHONE NUMBER', 'PH NUMBER', 'MOBILE NO', 'MOBILE NUMBER', 'MOBILE', 'PHONE']));
   const husband = col(dataRows, idx(['HUSBAND NAME', 'HUSBAND']));
   const gravida = col(dataRows, idx(['GRAVIDA', 'GRAVIDA  PARA', 'GRAVIDA PARA']));
@@ -187,9 +189,6 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
   const phcKey = SHEET_TO_PHC[sheetKey] || sheetKey;
   const hrtInfo = PHC_MAP[phcKey] || { hrt_code: 'UNASSIGNED', hrt_name: 'Unassigned', phc_display: sheetName };
 
-  const todayD = new Date();
-  const today0 = new Date(Date.UTC(todayD.getFullYear(), todayD.getMonth(), todayD.getDate()));
-
   const out = [];
   for (let i = 0; i < dataRows.length; i++) {
     const nameRaw = motherName[i];
@@ -207,7 +206,6 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
     }
 
     const eddClean = edd[i].split(/\/|Scan|scan/)[0].trim();
-    const daysLeft = daysToEdd(eddClean);
 
     const delOutcomeVal = deliveryOutcomeCol[i];
     const deliveryInfo = delOutcomeVal || (nextPlan[i] || uphcResponse[i]);
@@ -216,19 +214,13 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
 
     const uphcRespVal = delOutcomeVal || uphcResponse[i];
     const actualDdate = isDelivered ? parseDeliveryDate(uphcRespVal) : null;
-    let daysSinceDel = null;
-    if (actualDdate) {
-      daysSinceDel = Math.round((today0.getTime() - actualDdate.getTime()) / 86400000);
-    } else if (isDelivered && daysLeft !== null && daysLeft < 0) {
-      daysSinceDel = Math.abs(daysLeft);
-    }
 
     const rch = rchId[i];
     const uid = rch ? `${phcKey}_${i}_${rch}` : `${phcKey}_${i}`;
 
     const { score, factors, category } = parseRisk(highRisk[i]);
 
-    out.push({
+    out.push(withCurrentDays({
       uid,
       row_no: rowNo[i],
       phc_key: phcKey,
@@ -240,14 +232,13 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
       resident_type: resType[i],
       rch_id: rch,
       mother_name: cleanName,
-      address,
+      address: address || addressCol[i],
       cell_no: cellNo[i],
       husband_name: husband[i],
       gravida: gravida[i],
       para: para[i],
       lmp: lmp[i],
       edd: eddClean,
-      days_to_edd: daysLeft,
       weeks: weeks[i],
       high_risk_raw: highRisk[i],
       risk_score: score,
@@ -274,11 +265,22 @@ export function buildRecordsFromSheet(sheetName, headerRow, rawDataRows) {
       uphc_response: uphcResponse[i],
       delivery_info: deliveryInfo,
       delivery_date: actualDdate ? formatDDMMYYYY(actualDdate) : '',
-      days_since_delivery: daysSinceDel,
       is_delivered: isDelivered,
-    });
+    }));
   }
   return out;
+}
+
+/** Day counts depend on today's date, so they are worked out on read, not only on import. */
+function withCurrentDays(r) {
+  const daysLeft = daysToEdd(r.edd);
+  const sinceDelivery = r.delivery_date ? daysToEdd(r.delivery_date) : daysLeft;
+  return {
+    ...r,
+    days_to_edd: daysLeft,
+    days_since_delivery: r.is_delivered && sinceDelivery !== null && (r.delivery_date || sinceDelivery < 0)
+      ? Math.abs(sinceDelivery) : null,
+  };
 }
 
 /** Spreadsheet file unusable — serve the last good dataset from the DB (or memory). */
@@ -446,14 +448,15 @@ export async function loadExcelAsync() {
   });
 }
 
-// Merged view = Excel base data + app-side patient overrides. Recomputed only
-// when the Excel cache reloads or an override is saved.
-const merged = { records: null, baseTs: null, version: -1 };
+// Merged view = Excel base data + app-side patient overrides. Recomputed when
+// the Excel cache reloads, an override is saved, or the date changes in India.
+const merged = { records: null, baseTs: null, version: -1, day: '' };
 
 export function getData() {
   if (cache.records === null) loadExcel();
-  if (merged.records === null || merged.baseTs !== cache.ts || merged.version !== overridesVersion()) {
-    merged.records = applyOverrides(cache.records);
+  if (merged.records === null || merged.baseTs !== cache.ts || merged.version !== overridesVersion() || merged.day !== todayStr()) {
+    merged.records = applyOverrides(cache.records.map(withCurrentDays));
+    merged.day = todayStr();
     merged.baseTs = cache.ts;
     merged.version = overridesVersion();
   }

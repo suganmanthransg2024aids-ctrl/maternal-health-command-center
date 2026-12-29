@@ -5,18 +5,11 @@ import {
 } from '../store.js';
 import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
 import { DEO_PERFORMANCE, deoCallsFor } from '../constants.js';
+import { timeStr, todayDate, todayStr as istToday } from '../clock.js';
 
 const router = Router();
 
-function pad2(n) { return String(n).padStart(2, '0'); }
-function nowDateStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
-function nowTimeStr() {
-  const d = new Date();
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
+const pad2 = (n) => String(n).padStart(2, '0');
 
 // ── Call Tracking ──────────────────────────────────────────────────────────
 router.get('/calls', (req, res) => {
@@ -70,8 +63,8 @@ router.post('/calls/:uid', asyncRoute(async (req, res) => {
   const body = req.body || {};
   const now = new Date();
   const entry = {
-    date: body.date || nowDateStr(),
-    time: body.time || nowTimeStr(),
+    date: body.date || istToday(),
+    time: body.time || timeStr(),
     status: body.status || 'Connected',
     caller_name: req.user.name,
     remarks: body.remarks || '',
@@ -140,7 +133,7 @@ router.post('/followups/:uid', asyncRoute(async (req, res) => {
   const body = req.body || {};
   const now = new Date();
   const entry = {
-    visit_date: body.visit_date || nowDateStr(),
+    visit_date: body.visit_date || istToday(),
     status: body.status || 'Completed',
     remarks: body.remarks || '',
     escalation_status: body.escalation_status || '',
@@ -166,8 +159,7 @@ router.get('/hrt-call-performance', (req, res) => {
   const df = filterByRole(getData(), role);
   const callsJ = getCallsMap();
   const followupsJ = getFollowupsMap();
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const todayStr = istToday();
   const fuDate = dateFilter || todayStr;
 
   const result = [];
@@ -248,8 +240,7 @@ router.get('/hrt-weekly-performance', (req, res) => {
   const df = filterByRole(getData(), role);
   const callsJ = getCallsMap();
 
-  const today = new Date();
-  const today0 = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const today0 = todayDate();
   const weekday = (today0.getUTCDay() + 6) % 7; // Mon=0..Sun=6
   const weekStart = new Date(today0.getTime() - weekday * 86400000);
   const weekDates = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getTime() + i * 86400000));

@@ -317,7 +317,7 @@ export function putOverrideRow(key, entry) {
 }
 
 /** Delete override rows (audited); returns true if anything was removed. */
-export function removeOverrideRows(keys) {
+export function removeOverrideRows(keys, removedBy = '') {
   const conn = getDb();
   const now = new Date().toISOString();
   let removed = false;
@@ -327,7 +327,7 @@ export function removeOverrideRows(keys) {
     conn.prepare('DELETE FROM patient_overrides WHERE uid=?').run(key);
     conn.prepare(
       'INSERT INTO edit_history (uid, action, data, updated_by, recorded_at) VALUES (?,?,?,?,?)'
-    ).run(key, 'removed', row.data, '', now);
+    ).run(key, 'removed', row.data, removedBy, now);
     removed = true;
   }
   return removed;

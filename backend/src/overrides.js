@@ -1,6 +1,7 @@
 import { getOverridesMap, overrideFor, overridesVersion } from './store.js';
 import { parseDate, daysToEdd, formatDDMMYYYY } from './parseUtils.js';
 import { parseRisk } from './riskEngine.js';
+import { todayDate } from './clock.js';
 
 export { overridesVersion };
 
@@ -33,15 +34,10 @@ export const EDITABLE_FIELDS = [
   'birth_plan', 'referral', 'last_visit_date', 'next_visit_date',
 ];
 
-function todayUTC() {
-  const d = new Date();
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-}
-
 export function applyOverrides(records) {
   const ov = getOverridesMap();
   if (!ov || Object.keys(ov).length === 0) return records;
-  const today0 = todayUTC();
+  const today0 = todayDate();
 
   return records.map((r) => {
     // Stable RCH-based key first so overrides follow the mother even when

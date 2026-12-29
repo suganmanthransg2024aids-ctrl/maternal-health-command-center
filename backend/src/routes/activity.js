@@ -6,17 +6,11 @@ import {
 import { findPatientFor, getDataForRole, asyncRoute } from '../helpers.js';
 import { requireOfficer } from '../auth.js';
 import { parseDate } from '../parseUtils.js';
+import { localDateTime, todayDate, todayStr as istToday } from '../clock.js';
 
 const router = Router();
 
-function pad2(n) { return String(n).padStart(2, '0'); }
-function nowParts() {
-  const d = new Date();
-  return {
-    dateStr: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
-    isoSeconds: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`,
-  };
-}
+const nowParts = () => ({ dateStr: istToday(), isoSeconds: localDateTime() });
 
 router.post('/calls/log', asyncRoute(async (req, res) => {
   const b = req.body || {};
@@ -57,58 +51,29 @@ router.get('/calls/history/:uid', asyncRoute(async (req, res) => {
   res.json(rows);
 }));
 
-function fromIsoDateOnly(v) {
-  if (v === null || v === undefined) return null;
-  const s = String(v).slice(0, 10);
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (!m) return null;
-  const y = +m[1]; const mo = +m[2]; const d = +m[3];
-  const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return dt;
-}
-
 router.get('/tasks/today', asyncRoute(async (req, res) => {
   const role = String(req.query.role || '').toUpperCase();
-  const today = new Date();
-  const today0 = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
-  const todayStr = `${today0.getUTCFullYear()}-${pad2(today0.getUTCMonth() + 1)}-${pad2(today0.getUTCDate())}`;
-
+  const todayStr = istToday();
   const df = getDataForRole(role);
   if (!df || df.length === 0) return res.json([]);
 
-  const DATE_COL_CANDIDATES = ['next_followup_date', 'followup_date', 'next_visit', 'edd'];
-  const dateCol = DATE_COL_CANDIDATES.find((c) => c in df[0]);
-  if (!dateCol) return res.json([]);
+  const dueToday = df.filter((r) => !r.is_delivered && r.days_to_edd === 0);
 
-  const dueToday = df.filter((r) => {
-    const due = fromIsoDateOnly(r[dateCol]);
-    return due && due.getTime() === today0.getTime();
-  });
-
-  const logged = await callLogsToday(todayStr, role);
+  const logged = await callLogsToday(todayStr, req.user.full_access ? null : role);
   const loggedMap = {};
   for (const r of logged) {
     loggedMap[r.mother_id] = r;
     if (r.mother_key) loggedMap[r.mother_key] = r;
   }
 
-  const NAME_CANDS = ['mother_name', 'name', 'patient_name'];
-  const PHC_CANDS = ['phc_key', 'phc', 'phc_name'];
-  const PHONE_CANDS = ['phone', 'mobile', 'contact', 'phone_number'];
-  const nameCol = NAME_CANDS.find((c) => c in df[0]);
-  const phcCol = PHC_CANDS.find((c) => c in df[0]);
-  const phCol = PHONE_CANDS.find((c) => c in df[0]);
-  const uidCol = 'uid' in df[0] ? 'uid' : null;
-
   const result = dueToday.map((r) => {
-    const uidVal = uidCol ? String(r[uidCol]) : '';
+    const uidVal = String(r.uid);
     const log = loggedMap[stableKey(r)] || loggedMap[uidVal] || {};
     return {
       uid: uidVal,
-      name: nameCol ? String(r[nameCol]) : '',
-      phc: phcCol ? String(r[phcCol]) : '',
-      phone: phCol ? String(r[phCol]) : '',
+      name: r.mother_name,
+      phc: r.phc_display,
+      phone: r.cell_no,
       due_date: todayStr,
       called: stableKey(r) in loggedMap || uidVal in loggedMap,
       outcome: log.outcome ?? null,
@@ -145,6 +110,8 @@ router.post('/status/update', asyncRoute(async (req, res) => {
   res.json({ success: true, id });
 }));
 
+const alreadyDecided = (res) => res.status(409).json({ error: 'This request does not exist or has already been decided' });
+
 router.get('/approvals', requireOfficer, asyncRoute(async (req, res) => {
   res.json(await approvalsList());
 }));
@@ -152,7 +119,7 @@ router.get('/approvals', requireOfficer, asyncRoute(async (req, res) => {
 router.post('/approvals/:aid(\\d+)/approve', requireOfficer, asyncRoute(async (req, res) => {
   const approvedBy = req.user.username;
   const { isoSeconds } = nowParts();
-  await setApproval(req.params.aid, true, approvedBy, isoSeconds);
+  if (!await setApproval(req.params.aid, true, approvedBy, isoSeconds)) return alreadyDecided(res);
   res.json({ success: true });
 }));
 
@@ -161,7 +128,7 @@ router.post('/approvals/:aid(\\d+)/reject', requireOfficer, asyncRoute(async (re
   const rejectedBy = req.user.username;
   const reason = String(b.reason || '').trim();
   const { isoSeconds } = nowParts();
-  await setApproval(req.params.aid, false, rejectedBy, isoSeconds, reason);
+  if (!await setApproval(req.params.aid, false, rejectedBy, isoSeconds, reason)) return alreadyDecided(res);
   res.json({ success: true });
 }));
 
@@ -169,9 +136,8 @@ router.post('/approvals/:aid(\\d+)/reject', requireOfficer, asyncRoute(async (re
 router.get('/daily-priority', asyncRoute(async (req, res) => {
   const role = String(req.query.role || '').toUpperCase();
   const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 30));
-  const today0 = new Date();
-  const todayUTC = new Date(Date.UTC(today0.getFullYear(), today0.getMonth(), today0.getDate()));
-  const todayStr = `${todayUTC.getUTCFullYear()}-${pad2(todayUTC.getUTCMonth() + 1)}-${pad2(todayUTC.getUTCDate())}`;
+  const todayUTC = todayDate();
+  const todayStr = istToday();
 
   const df = getDataForRole(role);
   if (!df || df.length === 0) return res.json([]);

@@ -9,6 +9,7 @@ import { getCallsMap, getFollowupsMap, histFor, stableKey } from '../store.js';
 import { filterByRole, findPatientFor, groupBy, sortedCountBy } from '../helpers.js';
 import { runValidation } from '../validation.js';
 import { requireOfficer } from '../auth.js';
+import { todayStr } from '../clock.js';
 
 const router = Router();
 const between = (v, lo, hi) => v !== null && v !== undefined && v >= lo && v <= hi;
@@ -58,7 +59,8 @@ router.get('/patients/:uid', (req, res) => {
 router.get('/stats', (req, res) => {
   const role = req.query.role || 'DMCHO';
   const records = filterByRole(getData(), role);
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
+  const expecting = records.filter((r) => !r.is_delivered);
 
   const total = records.length;
   const delivered = countIf(records, (r) => r.is_delivered);
@@ -71,11 +73,10 @@ router.get('/stats', (req, res) => {
   const veryHigh = riskCounts['Very High'] || 0;
   const highCount = riskCounts.High || 0;
 
-  const due7 = countIf(records, (r) => between(r.days_to_edd, 0, 7));
-  const due30 = countIf(records, (r) => between(r.days_to_edd, 0, 30));
-  const dueToday = countIf(records, (r) => r.days_to_edd === 0);
-  const overdue = countIf(records, (r) => r.days_to_edd !== null && r.days_to_edd < 0);
-  const postdatedEdd = countIf(records, (r) => !r.is_delivered && r.days_to_edd !== null && r.days_to_edd < 0);
+  const due7 = countIf(expecting, (r) => between(r.days_to_edd, 0, 7));
+  const due30 = countIf(expecting, (r) => between(r.days_to_edd, 0, 30));
+  const dueToday = countIf(expecting, (r) => r.days_to_edd === 0);
+  const overdue = countIf(expecting, (r) => r.days_to_edd !== null && r.days_to_edd < 0);
 
   const missingPhone = countIf(records, (r) => r.cell_no.trim() === '');
   const missingName = countIf(records, (r) => r.mother_name.trim() === '');
@@ -92,12 +93,12 @@ router.get('/stats', (req, res) => {
   let followupsDueToday = 0;
   for (const [key, hist] of Object.entries(followups)) {
     if (!roleKeys.has(key)) continue;
-    for (const entry of hist) if (entry.next_visit_date === todayStr) followupsDueToday += 1;
+    for (const entry of hist) if (entry.next_visit_date === today) followupsDueToday += 1;
   }
   let callsPendingToday = 0;
   for (const [key, hist] of Object.entries(calls)) {
     if (!roleKeys.has(key)) continue;
-    for (const entry of hist) if (entry.next_followup_date === todayStr) callsPendingToday += 1;
+    for (const entry of hist) if (entry.next_followup_date === today) callsPendingToday += 1;
   }
 
   const phcDist = sortedCountBy(records, (r) => r.phc_display);
@@ -122,7 +123,7 @@ router.get('/stats', (req, res) => {
     due_30_days: due30,
     due_today: dueToday,
     overdue_edd: overdue,
-    postdated_edd: postdatedEdd,
+    postdated_edd: overdue,
     missing_phone: missingPhone,
     missing_name: missingName,
     validation_issues: validationIssues,
@@ -153,7 +154,7 @@ router.get('/phc-analytics', (req, res) => {
     const low = countIf(group, (r) => r.risk_category === 'Low');
     const mod = countIf(group, (r) => r.risk_category === 'Moderate');
     const delivered = countIf(group, (r) => r.is_delivered);
-    const dueSoon = countIf(group, (r) => between(r.days_to_edd, 0, 7));
+    const dueSoon = countIf(group, (r) => !r.is_delivered && between(r.days_to_edd, 0, 7));
     const noPhone = countIf(group, (r) => r.cell_no.trim() === '');
     result.push({
       phc_key: phcKey,
@@ -191,10 +192,10 @@ router.get('/phc/ai-insights', (req, res) => {
     const veryH = countIf(group, (r) => r.risk_category === 'Very High');
     const high = countIf(group, (r) => r.risk_category === 'High');
     const delivered = countIf(group, (r) => r.is_delivered);
-    const dueSoon = countIf(group, (r) => between(r.days_to_edd, 0, 7));
-    const due14 = countIf(group, (r) => between(r.days_to_edd, 0, 14));
+    const dueSoon = countIf(group, (r) => !r.is_delivered && between(r.days_to_edd, 0, 7));
+    const due14 = countIf(group, (r) => !r.is_delivered && between(r.days_to_edd, 0, 14));
     const noPhone = countIf(group, (r) => r.cell_no.trim() === '');
-    const overdue = countIf(group, (r) => r.days_to_edd !== null && r.days_to_edd < 0);
+    const overdue = countIf(group, (r) => !r.is_delivered && r.days_to_edd !== null && r.days_to_edd < 0);
     const riskPct = Math.round(((critical + veryH + high) / total) * 1000) / 10;
 
     let score = riskPct * 0.35;

@@ -7,6 +7,7 @@ import {
 } from '../helpers.js';
 import { parseDate, formatYYYYMM } from '../parseUtils.js';
 import { requireOfficer } from '../auth.js';
+import { todayDate } from '../clock.js';
 
 const router = Router();
 const between = (v, lo, hi) => v !== null && v !== undefined && v >= lo && v <= hi;
@@ -78,26 +79,20 @@ router.get('/alerts', (req, res) => {
   }
   hrtNcAlerts.sort((a, b) => b.not_connected - a.not_connected);
 
-  const uidSet = new Set(records.map((r) => r.uid));
   const nc5x = [];
-  for (const [uid, hist] of Object.entries(callsJ)) {
-    if (!uidSet.has(uid)) continue;
-    const ncTotal = hist.filter((c) => NON_CONNECTED.has(c.status)).length;
-    if (ncTotal >= 5) {
-      const r = records.find((x) => x.uid === uid);
-      if (r) {
-        nc5x.push({
-          uid,
-          mother_name: r.mother_name,
-          phc_display: r.phc_display,
-          hrt_name: r.hrt_name,
-          cell_no: r.cell_no,
-          nc_count: ncTotal,
-          edd: String(r.edd || ''),
-          days_to_edd: r.days_to_edd,
-        });
-      }
-    }
+  for (const r of records) {
+    const ncTotal = histFor(callsJ, r).filter((c) => NON_CONNECTED.has(c.status)).length;
+    if (ncTotal < 5) continue;
+    nc5x.push({
+      uid: r.uid,
+      mother_name: r.mother_name,
+      phc_display: r.phc_display,
+      hrt_name: r.hrt_name,
+      cell_no: r.cell_no,
+      nc_count: ncTotal,
+      edd: String(r.edd || ''),
+      days_to_edd: r.days_to_edd,
+    });
   }
   nc5x.sort((a, b) => b.nc_count - a.nc_count);
 
@@ -181,7 +176,7 @@ router.get('/drill-down', (req, res) => {
   else if (metric === 'due_7_days') sub = records.filter((r) => !r.is_delivered && between(r.days_to_edd, 0, 7));
   else if (metric === 'due_30_days') sub = records.filter((r) => !r.is_delivered && between(r.days_to_edd, 0, 30));
   else if (metric === 'delivered') sub = records.filter((r) => r.is_delivered);
-  else if (metric === 'postdated_edd') sub = records.filter((r) => !r.is_delivered && r.days_to_edd !== null && r.days_to_edd < 0);
+  else if (metric === 'postdated_edd' || metric === 'overdue_edd') sub = records.filter((r) => !r.is_delivered && r.days_to_edd !== null && r.days_to_edd < 0);
   else if (metric === 'missing_phone') sub = records.filter((r) => r.cell_no.trim() === '');
   else if (metric === 'missing_name') sub = records.filter((r) => r.mother_name.trim() === '');
   else if (metric === 'followups_today') {
@@ -194,7 +189,7 @@ router.get('/drill-down', (req, res) => {
     const phcKey = metric.slice(4).toUpperCase();
     sub = records.filter((r) => r.phc_key === phcKey);
   } else {
-    sub = records;
+    return res.status(400).json({ error: 'Unknown list' });
   }
 
   const totalCount = sub.length;
@@ -335,8 +330,7 @@ router.get('/deliveries', (req, res) => {
 router.get('/delivery-timeline', (req, res) => {
   const role = req.query.role || 'DMCHO';
   const records = filterByRole(getData(), role);
-  const today = new Date();
-  const today0 = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const today0 = todayDate();
 
   const anDf = records.filter((r) => !r.is_delivered && between(r.days_to_edd, 0, 30));
 
@@ -398,7 +392,6 @@ router.get('/risk-factor-analytics', (req, res) => {
 router.get('/executive-analytics', requireOfficer, (req, res) => {
   const role = req.query.role || 'DMCHO';
   const records = filterByRole(getData(), role);
-  const today = new Date();
 
   const phcData = [];
   for (const [phc, grp] of groupBy(records, (r) => r.phc_display)) {
@@ -406,7 +399,7 @@ router.get('/executive-analytics', requireOfficer, (req, res) => {
     const hr = countIf(grp, (r) => ['High', 'Very High', 'Critical'].includes(r.risk_category));
     const crit = countIf(grp, (r) => r.risk_category === 'Critical');
     const vh = countIf(grp, (r) => r.risk_category === 'Very High');
-    const ds = countIf(grp, (r) => between(r.days_to_edd, 0, 7));
+    const ds = countIf(grp, (r) => !r.is_delivered && between(r.days_to_edd, 0, 7));
     phcData.push({
       phc, hrt: grp[0].hrt_code || '', hrt_name: grp[0].hrt_name || '',
       total, high_risk: hr, critical: crit, very_high: vh, due_soon: ds,
@@ -425,6 +418,7 @@ router.get('/executive-analytics', requireOfficer, (req, res) => {
     hrtData.push({
       hrt, hrt_name: grp[0].hrt_name || '', total,
       high_risk: hr, critical: crit, very_high: vh,
+      delivered: countIf(grp, (r) => r.is_delivered),
       phcs: [...new Set(grp.map((r) => r.phc_display))],
       risk_dist: riskDist,
     });
@@ -447,7 +441,7 @@ router.get('/executive-analytics', requireOfficer, (req, res) => {
   // a single 32*i-day jump (not iterative per-month steps), which systematically
   // drifts one extra month back for negative i since 32 days always overshoots a
   // single month boundary — replicated exactly rather than "corrected".
-  const firstOfMonth = Date.UTC(today.getFullYear(), today.getMonth(), 1);
+  const firstOfMonth = Date.UTC(todayDate().getUTCFullYear(), todayDate().getUTCMonth(), 1);
   const months = [];
   for (let i = -2; i <= 6; i++) {
     const jumped = new Date(firstOfMonth + i * 32 * 86400000);
@@ -481,6 +475,8 @@ router.get('/executive-analytics', requireOfficer, (req, res) => {
     upcoming_phc: upcomingPhc.slice(0, 15),
     risk_dist: riskDist,
     total: records.length,
+    due_7_days: countIf(records, (r) => !r.is_delivered && between(r.days_to_edd, 0, 7)),
+    overdue_edd: countIf(records, (r) => !r.is_delivered && r.days_to_edd !== null && r.days_to_edd < 0),
     total_high_risk: countIf(records, (r) => ['High', 'Very High', 'Critical'].includes(r.risk_category)),
     total_critical: countIf(records, (r) => r.risk_category === 'Critical'),
     total_very_high: countIf(records, (r) => r.risk_category === 'Very High'),

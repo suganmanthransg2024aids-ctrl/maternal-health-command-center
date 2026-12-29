@@ -1,3 +1,5 @@
+import { todayDate } from './clock.js';
+
 const MONTHS = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
   jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
@@ -57,15 +59,10 @@ export function parseDate(val) {
   return null;
 }
 
-function todayUTC() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-}
-
 export function daysToEdd(eddVal) {
   const d = parseDate(eddVal);
   if (d === null) return null;
-  const diffMs = d.getTime() - todayUTC().getTime();
+  const diffMs = d.getTime() - todayDate().getTime();
   return Math.round(diffMs / 86400000);
 }
 
@@ -82,7 +79,7 @@ export function parseDeliveryDate(text) {
   if (year < 100) year += 2000;
   const d = makeDate(year, month, day);
   if (!d) return null;
-  const today = todayUTC();
+  const today = todayDate();
   const twoYearsAgo = new Date(Date.UTC(today.getUTCFullYear() - 2, 0, 1));
   if (d >= twoYearsAgo && d <= today) return d;
   return null;

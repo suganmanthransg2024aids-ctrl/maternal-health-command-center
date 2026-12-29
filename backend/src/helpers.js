@@ -1,6 +1,8 @@
 import { USERS } from './constants.js';
 import { getData } from './excelLoader.js';
 
+export { todayStr } from './clock.js';
+
 export function filterByRole(records, role) {
   const user = USERS[role] || {};
   if (user.full_access) return records;
@@ -45,18 +47,6 @@ export function safeFloat(val) {
   if (val === null || val === undefined) return 0.0;
   const n = Number(val);
   return Number.isNaN(n) ? 0.0 : n;
-}
-
-export function today() {
-  const d = new Date();
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-}
-
-export function todayStr() {
-  const d = today();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${d.getUTCFullYear()}-${m}-${day}`;
 }
 
 /** Sort a plain-object count map by value descending, returned as an object (like pandas value_counts().to_dict()). */

@@ -130,13 +130,34 @@ export async function addFollowup(key, entry) {
   return addFollowupEntry(key, entry);
 }
 
-export async function putOverride(key, entry) {
+/** Runs the queries together: either all of them are saved or none. */
+async function inTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+const HISTORY_INSERT = 'INSERT INTO edit_history (mother_key, action, data, changed_by) VALUES ($1, $2, $3, $4)';
+
+export async function putOverride(key, entry, changedBy = '') {
   if (usingPostgres) {
-    await pool.query(
-      `INSERT INTO patient_overrides (mother_key, data, updated_at) VALUES ($1, $2, now())
-       ON CONFLICT (mother_key) DO UPDATE SET data = $2, updated_at = now()`,
-      [key, entry],
-    );
+    await inTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO patient_overrides (mother_key, data, updated_at) VALUES ($1, $2, now())
+         ON CONFLICT (mother_key) DO UPDATE SET data = $2, updated_at = now()`,
+        [key, entry],
+      );
+      await client.query(HISTORY_INSERT, [key, 'saved', entry, changedBy]);
+    });
     mem.overrides[key] = entry;
   } else {
     putOverrideRow(key, entry);
@@ -144,16 +165,20 @@ export async function putOverride(key, entry) {
   overridesVer += 1;
 }
 
-export async function removeOverride(...keys) {
+export async function removeOverride(removedBy, ...keys) {
   let removed = false;
   if (usingPostgres) {
     for (const key of keys) {
-      const r = await pool.query('DELETE FROM patient_overrides WHERE mother_key = $1', [key]);
-      if (r.rowCount > 0) removed = true;
+      const found = await inTransaction(async (client) => {
+        const r = await client.query('DELETE FROM patient_overrides WHERE mother_key = $1 RETURNING data', [key]);
+        if (r.rowCount) await client.query(HISTORY_INSERT, [key, 'removed', r.rows[0].data, removedBy]);
+        return r.rowCount > 0;
+      });
+      if (found) removed = true;
       delete mem.overrides[key];
     }
   } else {
-    removed = removeOverrideRows(keys);
+    removed = removeOverrideRows(keys, removedBy);
   }
   if (removed) overridesVer += 1;
   return removed;
@@ -377,16 +402,17 @@ export async function approvalsList() {
   };
 }
 
+/** Decides a pending request. Returns false if it is missing or already decided. */
 export async function setApproval(id, approve, by, at, reason = '') {
   if (usingPostgres) {
-    await pool.query(
-      'UPDATE status_updates SET is_approved=$1, approved_by=$2, approved_at=$3, rejection_reason=$4 WHERE id=$5',
+    const q = await pool.query(
+      'UPDATE status_updates SET is_approved=$1, approved_by=$2, approved_at=$3, rejection_reason=$4 WHERE id=$5 AND is_approved=0',
       [approve ? 1 : -1, by, at, reason, id],
     );
-    return;
+    return q.rowCount > 0;
   }
-  getDb().prepare('UPDATE status_updates SET is_approved=?, approved_by=?, approved_at=?, rejection_reason=? WHERE id=?')
-    .run(approve ? 1 : -1, by, at, reason, id);
+  return getDb().prepare('UPDATE status_updates SET is_approved=?, approved_by=?, approved_at=?, rejection_reason=? WHERE id=? AND is_approved=0')
+    .run(approve ? 1 : -1, by, at, reason, id).changes > 0;
 }
 
 export async function dailySummaryRows(date) {
@@ -427,6 +453,18 @@ CREATE TABLE IF NOT EXISTS patient_overrides (
   data        JSONB NOT NULL,
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Append-only record of every patient change, kept even when the edit is
+-- later overwritten or removed.
+CREATE TABLE IF NOT EXISTS edit_history (
+  id          BIGSERIAL PRIMARY KEY,
+  mother_key  TEXT NOT NULL,
+  action      TEXT NOT NULL,
+  data        JSONB,
+  changed_by  TEXT NOT NULL,
+  changed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_edit_history_key ON edit_history(mother_key);
 
 CREATE TABLE IF NOT EXISTS call_logs (
   id           BIGSERIAL PRIMARY KEY,

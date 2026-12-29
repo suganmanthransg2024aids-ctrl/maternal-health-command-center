@@ -5,6 +5,7 @@ import {
   getOverridesMap, putOverride, removeOverride, stableKey,
 } from '../store.js';
 import { parseDate } from '../parseUtils.js';
+import { todayDate } from '../clock.js';
 import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
 
 const router = Router();
@@ -21,14 +22,48 @@ function entryFor(rec, uid) {
   return { ...(ov[stableKey(rec)] || ov[uid] || {}) };
 }
 
-async function saveEntry(rec, uid, entry) {
+const TWO_YEARS_MS = 2 * 366 * 86400000;
+function outcomeDateProblem(date) {
+  if (!date) return '';
+  const age = todayDate().getTime() - date.getTime();
+  if (age < 0) return 'cannot be in the future';
+  return age > TWO_YEARS_MS ? 'is more than two years ago' : '';
+}
+
+/** Checks the fields where a typing mistake would mislead staff. Blank is allowed. */
+function fieldProblem(fields) {
+  if (fields.cell_no && !/^\d{10}$/.test(fields.cell_no)) return 'Mobile number must have 10 digits';
+  if (fields.hb) {
+    const hb = Number(fields.hb);
+    if (!(hb >= 1 && hb <= 25)) return 'Hb must be a number between 1 and 25';
+  }
+  return '';
+}
+
+// Changes to one mother run one after another, so two people saving at the
+// same moment both keep their fields.
+const queues = new Map();
+function oneAtATime(handler) {
+  return asyncRoute(async (req, res) => {
+    const rec = findPatientFor(req.user, req.params.uid);
+    if (!rec) return res.status(404).json({ error: 'Patient not found' });
+    const key = stableKey(rec);
+    const run = (queues.get(key) || Promise.resolve()).then(() => handler(req, res));
+    const settled = run.catch(() => {});
+    queues.set(key, settled);
+    settled.then(() => { if (queues.get(key) === settled) queues.delete(key); });
+    return run;
+  });
+}
+
+async function saveEntry(user, rec, uid, entry) {
   const key = stableKey(rec);
-  await putOverride(key, entry);
-  if (key !== uid) await removeOverride(uid);
+  await putOverride(key, entry, user.username);
+  if (key !== uid) await removeOverride('', uid);
 }
 
 /** Edit patient details (EDD, Hb, BP, phone…). Stored as an override merged over sheet data. */
-router.patch('/patients/:uid', asyncRoute(async (req, res) => {
+router.patch('/patients/:uid', oneAtATime(async (req, res) => {
   const { uid } = req.params;
   const body = req.body || {};
   const updates = body.updates || {};
@@ -53,24 +88,28 @@ router.patch('/patients/:uid', asyncRoute(async (req, res) => {
     }
   }
 
+  const problem = fieldProblem(clean);
+  if (problem) return res.status(400).json({ error: problem });
+
   const rec = findPatientFor(req.user, uid);
   const entry = entryFor(rec, uid);
   entry.fields = { ...(entry.fields || {}), ...clean };
   entry.updated_by = updatedBy || entry.updated_by || '';
   entry.updated_at = nowIso();
-  await saveEntry(rec, uid, entry);
+  await saveEntry(req.user, rec, uid, entry);
 
   console.log(`[EDIT] ${updatedBy || '?'} updated ${uid}: ${Object.keys(clean).join(', ')}`);
   res.json({ success: true, rejected, patient: findPatientFor(req.user, uid) });
 }));
 
 /** Assign (or un-assign) a mother to delivery. Delivered mothers flow into dashboard stats + PN monitoring. */
-router.post('/patients/:uid/delivery', asyncRoute(async (req, res) => {
+router.post('/patients/:uid/delivery', oneAtATime(async (req, res) => {
   const { uid } = req.params;
   const b = req.body || {};
   if (!findPatientFor(req.user, uid)) return res.status(404).json({ error: 'Patient not found' });
 
-  const delivered = b.delivered === undefined ? true : Boolean(b.delivered);
+  const { delivered = true } = b;
+  if (typeof delivered !== 'boolean') return res.status(400).json({ error: '"delivered" must be true or false' });
   const markedBy = req.user.username;
 
   const rec = findPatientFor(req.user, uid);
@@ -82,10 +121,9 @@ router.post('/patients/:uid/delivery', asyncRoute(async (req, res) => {
     if (dateStr && !parsed) {
       return res.status(400).json({ error: `Invalid delivery date "${dateStr}" — use DD-MM-YYYY or YYYY-MM-DD` });
     }
-    const now = new Date();
-    const today0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    if (parsed && parsed.getTime() > today0) {
-      return res.status(400).json({ error: 'Delivery date cannot be in the future' });
+    const problem = outcomeDateProblem(parsed);
+    if (problem) {
+      return res.status(400).json({ error: `Delivery date ${problem}` });
     }
     entry.delivery = {
       delivered: true,
@@ -101,19 +139,20 @@ router.post('/patients/:uid/delivery', asyncRoute(async (req, res) => {
     entry.delivery = { delivered: false, marked_by: markedBy, marked_at: nowIso() };
   }
 
-  await saveEntry(rec, uid, entry);
+  await saveEntry(req.user, rec, uid, entry);
 
   console.log(`[DELIVERY] ${markedBy || '?'} marked ${uid} delivered=${delivered}`);
   res.json({ success: true, patient: findPatientFor(req.user, uid) });
 }));
 
 /** Assign (or un-assign) abortion status. Aborted mothers leave AN/due lists and show on the Abortions page. */
-router.post('/patients/:uid/abortion', asyncRoute(async (req, res) => {
+router.post('/patients/:uid/abortion', oneAtATime(async (req, res) => {
   const { uid } = req.params;
   const b = req.body || {};
   if (!findPatientFor(req.user, uid)) return res.status(404).json({ error: 'Patient not found' });
 
-  const aborted = b.aborted === undefined ? true : Boolean(b.aborted);
+  const { aborted = true } = b;
+  if (typeof aborted !== 'boolean') return res.status(400).json({ error: '"aborted" must be true or false' });
   const markedBy = req.user.username;
 
   const rec = findPatientFor(req.user, uid);
@@ -125,10 +164,9 @@ router.post('/patients/:uid/abortion', asyncRoute(async (req, res) => {
     if (dateStr && !parsed) {
       return res.status(400).json({ error: `Invalid abortion date "${dateStr}" — use DD-MM-YYYY or YYYY-MM-DD` });
     }
-    const now = new Date();
-    const today0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    if (parsed && parsed.getTime() > today0) {
-      return res.status(400).json({ error: 'Abortion date cannot be in the future' });
+    const problem = outcomeDateProblem(parsed);
+    if (problem) {
+      return res.status(400).json({ error: `Abortion date ${problem}` });
     }
     entry.abortion = {
       aborted: true,
@@ -143,12 +181,12 @@ router.post('/patients/:uid/abortion', asyncRoute(async (req, res) => {
   } else {
     delete entry.abortion;
     if (Object.keys(entry).length === 0) {
-      await removeOverride(stableKey(rec), uid);
+      await removeOverride(req.user.username, stableKey(rec), uid);
       return res.json({ success: true, patient: findPatientFor(req.user, uid) });
     }
   }
 
-  await saveEntry(rec, uid, entry);
+  await saveEntry(req.user, rec, uid, entry);
 
   console.log(`[ABORTION] ${markedBy || '?'} marked ${uid} aborted=${aborted}`);
   res.json({ success: true, patient: findPatientFor(req.user, uid) });
@@ -210,11 +248,11 @@ router.get('/abortions', (req, res) => {
 });
 
 /** Remove all app overrides for a patient — reverts to spreadsheet values. */
-router.delete('/patients/:uid/overrides', asyncRoute(async (req, res) => {
+router.delete('/patients/:uid/overrides', oneAtATime(async (req, res) => {
   const { uid } = req.params;
   const rec = findPatientFor(req.user, uid);
   if (!rec) return res.status(404).json({ error: 'Patient not found' });
-  const removed = await removeOverride(stableKey(rec), uid);
+  const removed = await removeOverride(req.user.username, stableKey(rec), uid);
   res.json({ success: true, removed, patient: findPatientFor(req.user, uid) });
 }));
 
