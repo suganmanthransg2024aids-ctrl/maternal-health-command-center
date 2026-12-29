@@ -2,12 +2,15 @@ services:
   - type: web
     name: ccmc-maternal-tracker
     env: docker
+    autoDeployTrigger: 'off' # review each release, then deploy by hand
     region: ohio
     plan: free
     healthCheckPath: /health
     envVars:
       - key: EXCEL_URL
-        value: https://docs.google.com/spreadsheets/d/1T1sthQZftwJEyve2wuyAwVZ55sr8TvgwhQJFEdEmAmA/export?format=xlsx
+        sync: false # set in the Render dashboard
+      - key: WEBHOOK_SECRET
+        sync: false # long random value, also used by the Apps Script
       - key: SYNC_INTERVAL_SEC
         value: "900"
       # HRT updates (calls, follow-ups, delivery status, edits) persist in
@@ -22,4 +25,3 @@ databases:
   - name: ccmc-db-v2
     plan: free
     region: ohio
-# redeployed: 2026-09-23 | region: ohio | source: google-sheets | sync: 60s | store: postgres

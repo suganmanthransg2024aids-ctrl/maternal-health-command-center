@@ -150,7 +150,7 @@ function BarChartView({ factors, selected, onSelect, bright }) {
 }
 
 /* ── Official Count Table ────────────────────────────────────────────────── */
-function CountTable({ factors, selected, onSelect, bright }) {
+function CountTable({ factors, totalMothers, selected, onSelect, bright }) {
   const displayed = factors.map(f => ({ ...f, displayCount: f.total }));
 
   const grandTotal = displayed.reduce((s, f) => s + f.displayCount, 0);
@@ -185,7 +185,7 @@ function CountTable({ factors, selected, onSelect, bright }) {
           {displayed.map((f, i) => {
             const isSel = selected === f.factor;
             const pct   = grandTotal > 0 ? (f.displayCount / grandTotal * 100).toFixed(1) : '0.0';
-            const dbPct = (f.displayCount / 6674 * 100).toFixed(1);
+            const dbPct = (totalMothers ? (f.displayCount / totalMothers) * 100 : 0).toFixed(1);
             return (
               <tr key={f.factor}
                 onClick={() => onSelect(isSel ? null : f.factor)}
@@ -425,6 +425,7 @@ export default function RiskIntelligence({ user, openPatient }) {
 
   const [factors,      setFactors]      = useState([]);
   const [loading,      setLoading]      = useState(true);
+  const [totalMothers, setTotalMothers] = useState(0);
   const [viewMode,     setViewMode]     = useState('table'); // 'table' | 'bar' | 'pie'
   const [filterGroup,  setFilterGroup]  = useState(null);
   const [selectedFact, setSelectedFact] = useState(null);
@@ -433,6 +434,7 @@ export default function RiskIntelligence({ user, openPatient }) {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
+    apiFetch(`${API}/stats`).then(r => r.json()).then(d => setTotalMothers(d.total_mothers)).catch(() => {});
     apiFetch(`${API}/risk-factor-analytics?role=${user.role}`)
       .then(r => r.json())
       .then(d => setFactors(Array.isArray(d) ? d : []))
@@ -472,7 +474,7 @@ export default function RiskIntelligence({ user, openPatient }) {
           </h1>
           <p className="text-[13px] mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
             {loading ? 'Loading…'
-              : `Official CCMC classification · ${factors.length} categories · ${(6674).toLocaleString()} mothers screened · click any row to view patients`
+              : `Official CCMC classification · ${factors.length} categories · ${totalMothers.toLocaleString()} mothers screened · click any row to view patients`
             }
           </p>
         </div>
@@ -495,7 +497,7 @@ export default function RiskIntelligence({ user, openPatient }) {
       {/* ── KPI summary ─────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Mothers Screened',       value: (6674).toLocaleString(),    color: bright ? '#0F766E' : '#3B82F6', icon: Users },
+          { label: 'Mothers Screened',       value: totalMothers.toLocaleString(),    color: bright ? '#0F766E' : '#3B82F6', icon: Users },
           { label: 'Risk Factor Categories', value: factors.length,             color: bright ? '#2563EB' : '#60A5FA', icon: BarChart2 },
           { label: 'Total Factor Instances', value: grandTotal.toLocaleString(), color: bright ? '#7C3AED' : '#A78BFA', icon: TrendingUp },
         ].map(({ label, value, color, icon: Icon }) => (
@@ -575,7 +577,7 @@ export default function RiskIntelligence({ user, openPatient }) {
               <RefreshCw className="w-6 h-6 animate-spin" style={{ color: bright ? '#0F766E' : '#3B82F6' }} />
             </div>
           ) : viewMode === 'table' ? (
-            <CountTable factors={visibleFactors} selected={selectedFact}
+            <CountTable factors={visibleFactors} totalMothers={totalMothers} selected={selectedFact}
               onSelect={f => setSelectedFact(f === selectedFact ? null : f)} bright={bright} />
           ) : viewMode === 'bar' ? (
             <>

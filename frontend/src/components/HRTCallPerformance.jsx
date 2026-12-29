@@ -313,7 +313,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
           </h2>
           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded"
             style={{ background: bright ? '#EFF6FF' : 'rgba(59,130,246,0.15)', color: bright ? '#2563EB' : '#3B82F6' }}>
-            LIVE
+            {data.some(h => h.deo_source) ? 'INCLUDES JUNE 2026 RECORDS' : 'APP RECORDS'}
           </span>
           {/* Daily/Weekly tabs */}
           <div className="flex rounded-lg overflow-hidden ml-2"

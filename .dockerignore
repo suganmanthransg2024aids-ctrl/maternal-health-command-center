@@ -11,3 +11,9 @@ backend/followup_data.json
 backend/logs.db
 backend/logs.db-shm
 backend/logs.db-wal
+.env*
+**/*.db
+**/*.db-*
+**/*.bak
+audit/
+backend/test/

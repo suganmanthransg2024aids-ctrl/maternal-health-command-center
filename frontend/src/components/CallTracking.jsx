@@ -195,7 +195,7 @@ export default function CallTracking({ user, refreshTrigger }) {
             Call Tracking
           </h1>
           <p className="page-subtitle mt-1" style={{ color: 'var(--ccmc-text-hint)' }}>
-            {total.toLocaleString()} mothers · live sync across all HRT portals (auto-refreshes every 15s)
+            {total.toLocaleString()} mothers · shared across all HRT teams (checks for updates every 5 minutes)
           </p>
         </div>
         <button onClick={() => load()} disabled={loading}

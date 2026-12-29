@@ -23,9 +23,9 @@
 
 ## How It Works
 
-- **Data source**: the live CCMC Google Sheet (34 PHC sheets), auto-downloaded as xlsx and re-checked every 60 seconds — only reloading when actual cell data changed. Configure in `backend/config.json`:
+- **Data source**: the live CCMC Google Sheet (34 PHC sheets), auto-downloaded as xlsx and re-checked every 15 minutes — only reloading when actual cell data changed. Configure in `backend/config.json`:
   - `excel_url` — Google Sheets export URL (leave empty to use a local file at `excel_path` instead)
-  - `sync_interval_sec` — how often to re-check the sheet (default 120; env vars `EXCEL_URL` / `SYNC_INTERVAL_SEC` override both)
+  - `sync_interval_sec` — how often to re-check the sheet (900 in this project; env vars `EXCEL_URL` / `SYNC_INTERVAL_SEC` override both)
 - **Backend** parses every sheet, applies the CCMC risk-scoring engine (canonical Tamil Nadu risk-factor classification), and serves ~40 REST endpoints (`/api/stats`, `/api/patients`, `/api/alerts`, `/api/deliveries`, …).
 - **Frontend** is a role-aware dashboard (DMCHO / CHO full access; HRT1–8 restricted to assigned PHCs) with patient explorer, risk intelligence, delivery monitoring, call/follow-up tracking, PHC analytics, and reports. Mobile-friendly PWA.
 
@@ -33,6 +33,34 @@
 
 1. Run `backend/SETUP_CCMC.bat` (first time only)
 2. Run `backend/start.bat` → opens http://localhost:8001
+
+## Accounts
+
+No passwords are stored in the code. Every account starts locked. Set one with:
+
+```bash
+cd backend
+npm run set-password CHO     # asks for the new password, typing is hidden
+```
+
+This uses the local SQLite file, or the database in `DATABASE_URL` when it is set.
+
+## Settings
+
+| Name | Needed | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Production | PostgreSQL. Its certificate is verified |
+| `DATABASE_CA_CERT` | If the provider uses its own certificate | CA certificate text |
+| `WEBHOOK_SECRET` | To use the Sheet webhook | The webhook is off without it |
+| `EXCEL_URL` | Optional | Sheet export link. Empty turns it off |
+| `TRUST_PROXY` | Behind a proxy | Number of proxies. 1 on Render by default |
+| `DATA_DIR` | Optional | Folder for runtime files |
+
+## Tests
+
+```bash
+cd backend && npm test       # uses invented patients only
+```
 
 ## Development
 
@@ -53,4 +81,4 @@ cd frontend && npm run build
 
 ## Deployment
 
-The `Dockerfile` builds the frontend and runs the backend as a single container. `render.yaml` deploys to Render with `EXCEL_URL` pointed at the live Google Sheet (re-synced daily and on manual refresh).
+The `Dockerfile` builds the frontend and runs the backend as a single container. `render.yaml` deploys to Render with `EXCEL_URL` pointed at the live Google Sheet (re-synced every 15 minutes and on manual refresh).

@@ -269,7 +269,7 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
           {isAdmin && autoSync !== null && (
             <div className="flex items-center rounded-full p-0.5"
               title={autoSync
-                ? 'Auto: spreadsheet is fetched every 60 seconds'
+                ? 'Auto: the spreadsheet is fetched on a schedule'
                 : 'Manual: spreadsheet is fetched only when you click Sync Data'}
               style={{ border: '1px solid var(--ccmc-border)', background: 'var(--ccmc-panel)', opacity: toggling ? 0.6 : 1 }}>
               <button onClick={() => setSyncMode(true)} disabled={toggling}
@@ -277,7 +277,7 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
                 style={{ fontSize: '11px', fontWeight: 600,
                   background: autoSync ? C.green : 'transparent',
                   color: autoSync ? '#FFFFFF' : 'var(--ccmc-text-hint)' }}>
-                Auto 60s
+                Auto
               </button>
               <button onClick={() => setSyncMode(false)} disabled={toggling}
                 className="rounded-full px-3 py-1 transition-colors"
