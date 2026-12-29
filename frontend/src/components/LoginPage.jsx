@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { Eye, EyeOff, ChevronDown } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import SaveError from './SaveError';
+import UserPicker from './UserPicker';
 
 const API = '/api';
 
-const TEAMS = [
-  ['HRT1', 'Abarna D'], ['HRT2', 'Girija'], ['HRT3', 'Nivetha'], ['HRT4', 'Pavithraa M'],
-  ['HRT5', 'Pavithra'], ['HRT6', 'Ishwarya'], ['HRT7', 'Swetha'], ['HRT8', 'Abarna V'],
+const USER_GROUPS = [
+  { label: 'Officers', options: [
+    { id: 'CHO', name: 'City Health Officer' },
+    { id: 'DMCHO', name: 'District MCH Officer' },
+  ] },
+  { label: 'Tracking teams', options: [
+    { id: 'HRT1', name: 'Abarna D' }, { id: 'HRT2', name: 'Girija' },
+    { id: 'HRT3', name: 'Nivetha' }, { id: 'HRT4', name: 'Pavithraa M' },
+    { id: 'HRT5', name: 'Pavithra' }, { id: 'HRT6', name: 'Ishwarya' },
+    { id: 'HRT7', name: 'Swetha' }, { id: 'HRT8', name: 'Abarna V' },
+  ] },
 ];
 
 function Logo({ src, name, detail }) {
@@ -79,20 +88,8 @@ export default function LoginPage({ onLogin }) {
 
           <div>
             <label htmlFor="login-user" className="block text-sm font-medium mb-1.5">User ID</label>
-            <div className="relative">
-              <select id="login-user" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
-                className="premium-input appearance-none pr-10">
-                <option value="">Choose your user ID</option>
-                <optgroup label="Administration">
-                  <option value="CHO">CHO: City Health Officer</option>
-                  <option value="DMCHO">DMCHO: District MCH Officer</option>
-                </optgroup>
-                <optgroup label="Tracking teams">
-                  {TEAMS.map(([id, name]) => <option key={id} value={id}>{id}: {name}</option>)}
-                </optgroup>
-              </select>
-              <ChevronDown aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" />
-            </div>
+            <UserPicker id="login-user" value={username} onChange={setUsername}
+              placeholder="Choose your user ID" groups={USER_GROUPS} />
           </div>
 
           <div>
