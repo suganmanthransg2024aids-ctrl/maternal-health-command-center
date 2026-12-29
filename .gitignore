@@ -58,3 +58,6 @@ backend/*.json.corrupt-*
 backend/logs.db.bak
 backend/logs.db-shm
 backend/logs.db-wal
+
+# Local call history from before the database
+backend/call_tracking.json

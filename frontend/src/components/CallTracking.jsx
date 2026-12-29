@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Phone, RefreshCw, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { apiFetch, saveJson } from '../api';
+import SaveError from './SaveError';
 import HRTCallPerformance from './HRTCallPerformance';
 import { useTheme } from '../ThemeContext';
 
@@ -39,7 +41,7 @@ function DEOPerformance() {
   const [open,    setOpen]    = useState(true);
 
   useEffect(() => {
-    fetch(`${API}/deo-performance`).then(r => r.json()).then(setDeoData).catch(() => {});
+    apiFetch(`${API}/deo-performance`).then(r => r.json()).then(setDeoData).catch(() => {});
   }, []);
 
   if (!deoData) return null;
@@ -129,9 +131,10 @@ export default function CallTracking({ user, refreshTrigger }) {
   const [phcList,      setPhcList]      = useState([]);
   const [callModal, setCallModal] = useState(null);
   const [saving,    setSaving]   = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
-    fetch(`${API}/phcs?role=${user.role}`)
+    apiFetch(`${API}/phcs?role=${user.role}`)
       .then(r => r.json()).then(d => setPhcList(d)).catch(() => {});
   }, [user.role]);
 
@@ -141,7 +144,7 @@ export default function CallTracking({ user, refreshTrigger }) {
     if (filterStatus) p.set('status', filterStatus);
     if (filterHRT)    p.set('hrt', filterHRT);
     if (filterPHC)    p.set('phc', filterPHC);
-    fetch(`${API}/calls?${p}`)
+    apiFetch(`${API}/calls?${p}`)
       .then(r => r.json())
       .then(d => {
         setRecords(d.records || []);
@@ -161,6 +164,7 @@ export default function CallTracking({ user, refreshTrigger }) {
   }, [refreshTrigger, load]);
 
   const openCallModal = (r) => {
+    setSaveError('');
     setCallModal({
       uid:          r.uid,
       mother_name:  r.mother_name,
@@ -175,13 +179,12 @@ export default function CallTracking({ user, refreshTrigger }) {
 
   const saveCall = async () => {
     setSaving(true);
-    await fetch(`${API}/calls/${callModal.uid}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...callModal, caller_name: user.name }),
-    });
-    setCallModal(null);
-    setSaving(false);
-    load();
+    setSaveError('');
+    try {
+      await saveJson(`${API}/calls/${callModal.uid}`, callModal);
+      setCallModal(null);
+      load();
+    } catch (e) { setSaveError(e.message); } finally { setSaving(false); }
   };
 
   return (
@@ -195,7 +198,7 @@ export default function CallTracking({ user, refreshTrigger }) {
             {total.toLocaleString()} mothers · live sync across all HRT portals (auto-refreshes every 15s)
           </p>
         </div>
-        <button onClick={load} disabled={loading}
+        <button onClick={() => load()} disabled={loading}
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold"
           style={{ background: 'var(--ccmc-pill-info-bg)', border: '1px solid rgba(37,99,235,0.4)', color: 'var(--ccmc-pill-info-text)' }}>
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -390,6 +393,7 @@ export default function CallTracking({ user, refreshTrigger }) {
                     style={{ background: 'var(--ccmc-input-bg)', border: '1px solid var(--ccmc-input-border)', colorScheme: dark ? 'dark' : 'light' }} />
                 </label>
               </div>
+              <SaveError message={saveError} />
               <div className="flex gap-2 mt-4">
                 <button onClick={() => setCallModal(null)}
                   className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-slate-400"

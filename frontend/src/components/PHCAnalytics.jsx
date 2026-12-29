@@ -5,6 +5,7 @@ import {
   Zap, ShieldAlert, CheckCircle, Phone, PhoneOff,
   Baby, Clock, List,
 } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -117,7 +118,7 @@ function PHCCard({ p, expanded, onToggle, user, openPatient }) {
   const loadMothers = useCallback(() => {
     if (mothers !== null) return;
     setLoadingM(true);
-    fetch(`${API}/phc/${p.phc_key}/mothers?role=${user.role}`)
+    apiFetch(`${API}/phc/${p.phc_key}/mothers?role=${user.role}`)
       .then(r => r.json())
       .then(d => { setMothers(d); setLoadingM(false); })
       .catch(() => setLoadingM(false));
@@ -356,8 +357,8 @@ export default function PHCAnalytics({ user, openPatient }) {
   const load = () => {
     setLoading(true);
     Promise.all([
-      fetch(`${API}/phc/ai-insights?role=${user.role}`).then(r => r.json()),
-      fetch(`${API}/phc-analytics?role=${user.role}`).then(r => r.json()),
+      apiFetch(`${API}/phc/ai-insights?role=${user.role}`).then(r => r.json()),
+      apiFetch(`${API}/phc-analytics?role=${user.role}`).then(r => r.json()),
     ])
       .then(([ai, basic]) => { setInsights(ai); setBasicData(basic); setLoading(false); })
       .catch(() => setLoading(false));

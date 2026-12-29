@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle, AlertCircle, CheckCircle, RefreshCw, Phone, User } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -108,7 +109,7 @@ export default function DataValidationCenter({ user }) {
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/validation`)
+    apiFetch(`${API}/validation`)
       .then(r => r.json()).then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));
   };

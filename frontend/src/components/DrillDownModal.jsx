@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Search, Download, FileText } from 'lucide-react';
+import { apiFetch } from '../api';
+import { csvCell, escapeHtml, escapeRecord } from '../exportUtils';
 
 const API = '/api';
 
@@ -69,7 +71,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
   useEffect(() => {
     setLoading(true);
     setError('');
-    fetch(`${API}/drill-down?metric=${encodeURIComponent(metric)}&role=${encodeURIComponent(user.role)}`)
+    apiFetch(`${API}/drill-down?metric=${encodeURIComponent(metric)}&role=${encodeURIComponent(user.role)}`)
       .then(r => { if (!r.ok) throw new Error('Server error'); return r.json(); })
       .then(d => { setMothers(d.mothers || []); setTotal(d.total || 0); })
       .catch(e => setError('Failed to load data. ' + e.message))
@@ -129,7 +131,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
       m.followup_status, m.last_followup_date, m.address,
     ]);
     const csv = [headers, ...rows]
-      .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .map(r => r.map(csvCell).join(','))
       .join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
     const url  = URL.createObjectURL(blob);
@@ -145,7 +147,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
   /* ── Print / PDF ─────────────────────────────────────────────────────────── */
   const exportPDF = () => {
     const printWindow = window.open('', '_blank');
-    const rows = filtered.map((m, i) => `
+    const rows = filtered.map(escapeRecord).map((m, i) => `
       <tr>
         <td>${i + 1}</td>
         <td>${m.rch_id || ''}</td>
@@ -160,7 +162,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         <td>${m.followup_status || ''}</td>
       </tr>`).join('');
     printWindow.document.write(`<!DOCTYPE html><html><head>
-      <title>${title}</title>
+      <title>${escapeHtml(title)}</title>
       <style>
         body { font-family: Arial,sans-serif; font-size: 10px; padding: 16px; }
         h2 { font-size: 14px; margin-bottom: 4px; }
@@ -170,7 +172,7 @@ export default function DrillDownModal({ metric, title, user, onClose, openPatie
         td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; }
         tr:nth-child(even) td { background: #f8fafc; }
       </style></head><body>
-      <h2>CCMC — ${title}</h2>
+      <h2>CCMC — ${escapeHtml(title)}</h2>
       <p>Exported ${new Date().toLocaleString()} · ${filtered.length} of ${total} mothers</p>
       <table><thead><tr>
         <th>#</th><th>RCH ID</th><th>Mother Name</th><th>Mobile</th>

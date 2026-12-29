@@ -46,10 +46,6 @@ export default function LoginPage({ onLogin }) {
   const cardBg   = dark ? 'rgba(13,19,32,0.6)' : 'rgba(255,255,255,0.98)';
   const cardBd   = dark ? 'rgba(255,255,255,0.09)' : 'rgba(148,163,184,0.4)';
 
-  // Role-accent colours — shared with the sidebar's role chips, so the
-  // login page's credential list reads as part of the same system.
-  const ROLE_ACCENT = { CHO: '#34D399', DMCHO: '#3B82F6', HRT1: '#F472B6', HRT2: '#A78BFA' };
-
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center py-10 px-4 relative overflow-hidden"
@@ -306,18 +302,20 @@ export default function LoginPage({ onLogin }) {
                     Secure Sign In
                   </h2>
                   <p className="text-[12px] font-normal" style={{ color: textHint, opacity: dark ? 0.75 : 0.9 }}>
-                    Authorized personnel only · All access is logged
+                    Authorized personnel only
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   {/* User dropdown */}
                   <div>
-                    <label className="block text-[13px] font-semibold uppercase tracking-wider mb-2" style={{ color: textSec }}>
+                    <label htmlFor="login-user" className="block text-[13px] font-semibold uppercase tracking-wider mb-2" style={{ color: textSec }}>
                       User ID
                     </label>
                     <div className="relative">
                       <select
+                        id="login-user"
+                        autoComplete="username"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         className="premium-input w-full text-[14px] font-medium outline-none"
@@ -351,11 +349,13 @@ export default function LoginPage({ onLogin }) {
 
                   {/* Password */}
                   <div>
-                    <label className="block text-[13px] font-semibold uppercase tracking-wider mb-2" style={{ color: textSec }}>
+                    <label htmlFor="login-password" className="block text-[13px] font-semibold uppercase tracking-wider mb-2" style={{ color: textSec }}>
                       Password
                     </label>
                     <div className="relative">
                       <input
+                        id="login-password"
+                        autoComplete="current-password"
                         type={showPass ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -371,6 +371,7 @@ export default function LoginPage({ onLogin }) {
                       <button
                         type="button"
                         onClick={() => setShowPass(!showPass)}
+                        aria-label={showPass ? 'Hide password' : 'Show password'}
                         className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
                         style={{ color: textHint }}
                         onMouseEnter={(e) => { e.currentTarget.style.color = textSec; }}
@@ -383,7 +384,7 @@ export default function LoginPage({ onLogin }) {
 
                   {/* Error */}
                   {error && (
-                    <div className="flex items-start gap-2.5 p-3.5 rounded-xl text-[13px]"
+                    <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-xl text-[13px]"
                       style={{ background: 'rgba(220,38,38,0.09)', border: '1px solid rgba(220,38,38,0.25)', color: '#FCA5A5' }}>
                       <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                       <span>{error}</span>
@@ -417,65 +418,6 @@ export default function LoginPage({ onLogin }) {
                 </form>
               </div>
 
-              {/* Divider */}
-              <div className="hidden md:block w-px self-stretch" style={{ background: dark ? 'rgba(35,55,84,0.8)' : 'rgba(148,163,184,0.3)' }} />
-
-              {/* Credentials hint */}
-              <div className="hidden md:flex flex-col gap-3.5 w-56 flex-shrink-0 pt-1">
-                <div className="text-[12px] font-bold uppercase tracking-wider" style={{ color: textHint }}>
-                  Default Credentials
-                </div>
-
-                {/* CHO — highlighted first */}
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: dark ? '#4ADE80' : '#059669' }}>
-                    City Health Officer
-                  </div>
-                  <div className="cred-pill flex items-center justify-between px-3.5 py-3 rounded-lg"
-                    style={{ '--pill-accent': ROLE_ACCENT.CHO, background: dark ? 'rgba(52,211,153,0.08)' : 'rgba(209,250,229,0.5)' }}>
-                    <div className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#16A34A' }} />
-                      <span className="text-[13px] font-bold" style={{ color: dark ? '#4ADE80' : '#059669' }}>CHO</span>
-                    </div>
-                    <code className="text-[12px] font-mono font-semibold" style={{ color: dark ? '#4ADE80' : '#047857' }}>cho@2026</code>
-                  </div>
-                </div>
-
-                {/* Administration */}
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: textHint }}>
-                    Administration
-                  </div>
-                  <div className="cred-pill flex items-center justify-between px-3.5 py-3 rounded-lg"
-                    style={{ '--pill-accent': ROLE_ACCENT.DMCHO, background: dark ? 'rgba(59,130,246,0.06)' : 'rgba(219,234,254,0.4)' }}>
-                    <span className="text-[12px] font-semibold" style={{ color: textSec }}>DMCHO</span>
-                    <code className="text-[11px] font-mono" style={{ color: dark ? '#60A5FA' : '#1B6BD4' }}>dmcho@2026</code>
-                  </div>
-                </div>
-
-                {/* HRT Officers */}
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: textHint }}>
-                    HRT Officers
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    {[
-                      { user: 'HRT1', pass: 'hrt1@2026', accent: ROLE_ACCENT.HRT1 },
-                      { user: 'HRT2', pass: 'hrt2@2026', accent: ROLE_ACCENT.HRT2 },
-                    ].map(({ user, pass, accent }) => (
-                      <div key={user} className="cred-pill flex items-center justify-between px-3.5 py-2.5 rounded-lg"
-                        style={{ '--pill-accent': accent, background: dark ? `${accent}12` : 'rgba(241,245,249,0.6)' }}>
-                        <span className="text-[12px] font-semibold" style={{ color: textSec }}>{user}</span>
-                        <code className="text-[11px] font-mono" style={{ color: dark ? accent : '#1B6BD4' }}>{pass}</code>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="text-[10px] mt-2 leading-relaxed" style={{ color: textHint }}>
-                    HRT3–8 follow the same pattern
-                  </div>
-                </div>
-
-              </div>
             </div>
           </div>
 

@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Phone, CheckCircle2, Clock, RefreshCw, X, PhoneOff, PhoneMissed, ChevronDown, Send, Activity } from 'lucide-react';
+import { apiFetch, saveJson } from '../api';
+import SaveError from './SaveError';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -54,31 +56,25 @@ function OutcomeBadge({ outcome }) {
 }
 
 // ── Log Call Modal ─────────────────────────────────────────────────────────
-function LogCallModal({ mother, hrtUser, onClose, onSaved }) {
+function LogCallModal({ mother, onClose, onSaved }) {
   const { theme } = useTheme();
   const bright = theme === 'bright';
   const [outcome,   setOutcome]   = useState('contacted');
   const [notes,     setNotes]     = useState('');
   const [newStatus, setNewStatus] = useState('');
   const [saving,    setSaving]    = useState(false);
+  const [error,     setError]     = useState('');
+  const [callSaved, setCallSaved] = useState(false);
 
   const handleSave = async () => {
     setSaving(true);
+    setError('');
     try {
-      await fetch(`${API}/calls/log`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mother_id: mother.uid, hrt_user: hrtUser, outcome, notes }),
-      });
-      if (newStatus) {
-        await fetch(`${API}/status/update`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mother_id: mother.uid, hrt_user: hrtUser, new_status: newStatus, notes }),
-        });
-      }
+      if (!callSaved) await saveJson(`${API}/calls/log`, { mother_id: mother.uid, outcome: outcome, notes: notes });
+      setCallSaved(true); // a retry must not record the same call twice
+      if (newStatus) await saveJson(`${API}/status/update`, { mother_id: mother.uid, new_status: newStatus, notes: notes });
       onSaved();
-    } catch { } finally { setSaving(false); }
+    } catch (e) { setError(e.message); } finally { setSaving(false); }
   };
 
   const panel = bright ? '#FFFFFF'            : 'var(--ccmc-panel)';
@@ -161,6 +157,8 @@ function LogCallModal({ mother, hrtUser, onClose, onSaved }) {
               <ChevronDown className="absolute right-3 top-3 w-3.5 h-3.5 pointer-events-none" style={{ color: sub }} />
             </div>
           </div>
+
+          <SaveError message={error} />
 
           {/* Submit */}
           <button onClick={handleSave} disabled={saving}
@@ -344,9 +342,9 @@ export default function DailyWorkflow({ user }) {
     setLoading(true);
     try {
       const [t, c, p] = await Promise.all([
-        fetch(`${API}/tasks/today?role=${user.role}`).then(r => r.json()),
-        fetch(`${API}/calls/today?role=${user.role}`).then(r => r.json()),
-        fetch(`${API}/daily-priority?role=${user.role}&limit=30`).then(r => r.json()),
+        apiFetch(`${API}/tasks/today?role=${user.role}`).then(r => r.json()),
+        apiFetch(`${API}/calls/today?role=${user.role}`).then(r => r.json()),
+        apiFetch(`${API}/daily-priority?role=${user.role}&limit=30`).then(r => r.json()),
       ]);
       setTasks(Array.isArray(t) ? t : []);
       setTodayCalls(Array.isArray(c) ? c : []);
@@ -634,7 +632,6 @@ export default function DailyWorkflow({ user }) {
       {modal && (
         <LogCallModal
           mother={modal}
-          hrtUser={user.role}
           onClose={() => setModal(null)}
           onSaved={() => { setModal(null); load(); }}
         />

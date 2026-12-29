@@ -5,6 +5,8 @@ import {
   PhoneCall, CheckCircle2, PhoneOff, PhoneMissed, Send, ChevronDown,
   Baby, Pencil,
 } from 'lucide-react';
+import { apiFetch, saveJson } from '../api';
+import SaveError from './SaveError';
 import MarkDeliveryModal from './MarkDeliveryModal';
 import EditPatientModal  from './EditPatientModal';
 
@@ -45,20 +47,22 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
   const [logStatus,   setLogStatus]   = useState('');
   const [logSaving,   setLogSaving]   = useState(false);
   const [logDone,     setLogDone]     = useState(false);
+  const [logError,    setLogError]    = useState('');
+  const [callSaved,   setCallSaved]   = useState(false);
   const [appHistory,  setAppHistory]  = useState([]);
   const [showDelivery, setShowDelivery] = useState(false);
   const [showEdit,     setShowEdit]     = useState(false);
 
   // Re-fetch full record (incl. call/follow-up history) after delivery/edit save
   const refetchPatient = () => {
-    fetch(`${API}/patients/${uid}`)
+    apiFetch(`${API}/patients/${uid}`)
       .then(r => r.json())
       .then(d => setP(d))
       .catch(() => {});
   };
 
   const loadHistory = (id) => {
-    fetch(`${API}/calls/history/${id}`)
+    apiFetch(`${API}/calls/history/${id}`)
       .then(r => r.json()).then(d => setAppHistory(Array.isArray(d) ? d : []))
       .catch(() => {});
   };
@@ -69,8 +73,10 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
     setP(null);
     setShowLogCall(false);
     setLogDone(false);
+    setLogError('');
+    setCallSaved(false);
     setAppHistory([]);
-    fetch(`${API}/patients/${uid}`)
+    apiFetch(`${API}/patients/${uid}`)
       .then(r => r.json())
       .then(d => { setP(d); setLoading(false); loadHistory(uid); })
       .catch(() => setLoading(false));
@@ -78,25 +84,18 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
 
   const saveCallLog = async () => {
     setLogSaving(true);
+    setLogError('');
     try {
-      await fetch(`${API}/calls/log`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mother_id: uid, hrt_user: user.role, outcome: logOutcome, notes: logNotes }),
-      });
-      if (logStatus) {
-        await fetch(`${API}/status/update`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mother_id: uid, hrt_user: user.role, new_status: logStatus, notes: logNotes }),
-        });
-      }
+      if (!callSaved) await saveJson(`${API}/calls/log`, { mother_id: uid, outcome: logOutcome, notes: logNotes });
+      setCallSaved(true); // a retry must not record the same call twice
+      if (logStatus) await saveJson(`${API}/status/update`, { mother_id: uid, new_status: logStatus, notes: logNotes });
+      setCallSaved(false);
       setLogDone(true);
       setShowLogCall(false);
       setLogNotes('');
       setLogStatus('');
       loadHistory(uid);
-    } catch { /* silent */ } finally { setLogSaving(false); }
+    } catch (e) { setLogError(e.message); } finally { setLogSaving(false); }
   };
 
   if (!uid) return null;
@@ -283,6 +282,7 @@ export default function PatientDrawer({ uid, user, onClose, onViewFull }) {
                     </select>
                     <ChevronDown className="absolute right-2.5 top-2.5 w-3.5 h-3.5 pointer-events-none" style={{ color: 'var(--ccmc-text-hint)' }} />
                   </div>
+                  <SaveError message={logError} />
                   <button onClick={saveCallLog} disabled={logSaving}
                     className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold"
                     style={{ background: '#16A34A', color: '#fff', opacity: logSaving ? 0.7 : 1 }}>

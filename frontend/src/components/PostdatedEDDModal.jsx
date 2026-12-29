@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { X, Search, AlertTriangle, ChevronUp, ChevronDown, Filter } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -35,7 +36,7 @@ export default function PostdatedEDDModal({ user, onClose, openPatient }) {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API}/postdated-edd?role=${user.role}`)
+    apiFetch(`${API}/postdated-edd?role=${user.role}`)
       .then(r => r.json())
       .then(d => { setMothers(d.mothers || []); setLoading(false); })
       .catch(() => setLoading(false));

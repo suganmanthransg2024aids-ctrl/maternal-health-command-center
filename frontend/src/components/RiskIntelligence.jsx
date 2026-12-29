@@ -5,6 +5,7 @@ import {
   BarChart2, PieChart as PieIcon, RefreshCw,
   AlertTriangle, TrendingUp, Filter, Table2,
 } from 'lucide-react';
+import { apiFetch } from '../api';
 
 const API = '/api';
 
@@ -267,7 +268,7 @@ function PatientPanel({ factor, factorColor, user, openPatient, bright, onClear 
     const params = new URLSearchParams({ role: user.role, page, per_page: PER });
     if (factor) params.set('risk_factor', factor);
     if (search)  params.set('search',     search);
-    fetch(`${API}/patients?${params}`)
+    apiFetch(`${API}/patients?${params}`)
       .then(r => r.json())
       .then(d => { setPatients(d.patients || []); setTotal(d.total || 0); })
       .catch(() => {})
@@ -432,7 +433,7 @@ export default function RiskIntelligence({ user, openPatient }) {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    fetch(`${API}/risk-factor-analytics?role=${user.role}`)
+    apiFetch(`${API}/risk-factor-analytics?role=${user.role}`)
       .then(r => r.json())
       .then(d => setFactors(Array.isArray(d) ? d : []))
       .catch(() => {})

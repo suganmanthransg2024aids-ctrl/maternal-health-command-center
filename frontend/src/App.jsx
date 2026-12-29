@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AlertTriangle, Zap, Phone, X } from 'lucide-react';
 import { useTheme } from './ThemeContext';
+import { apiFetch, LOAD_FAILED, SESSION_ENDED } from './api';
 import LoginPage            from './components/LoginPage';
 import Sidebar              from './components/Sidebar';
 import Header               from './components/Header';
@@ -86,6 +87,8 @@ function LoginAlertToast({ toast, onClose }) {
 export default function App() {
   const { theme, toggleTheme } = useTheme();
   const [user,       setUser]       = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [restoring,  setRestoring]  = useState(true);
   const [activePage, setActivePage] = useState('overview');
   const [stats,      setStats]      = useState(null);
   const [lastSync,   setLastSync]   = useState(null);
@@ -105,17 +108,25 @@ export default function App() {
   // Coordinated refresh trigger: signals all active sub-pages to re-fetch
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  // Restore session
   useEffect(() => {
-    const saved = sessionStorage.getItem('hrt_user');
-    if (saved) setUser(JSON.parse(saved));
+    const onFail = () => setLoadFailed(true);
+    window.addEventListener(LOAD_FAILED, onFail);
+    return () => window.removeEventListener(LOAD_FAILED, onFail);
+  }, []);
+
+  // Restore session from the server's cookie
+  useEffect(() => {
+    fetch(`${API}/me`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(setUser)
+      .catch(() => {})
+      .finally(() => setRestoring(false));
   }, []);
 
   const handleLogin = async (userData) => {
     setUser(userData);
-    sessionStorage.setItem('hrt_user', JSON.stringify(userData));
     try {
-      const r = await fetch(`${API}/alerts?role=${userData.role}`);
+      const r = await apiFetch(`${API}/alerts?role=${userData.role}`);
       const d = await r.json();
       if ((d.due_today || 0) + (d.due_3days || 0) + (d.nc_5x_count || 0) > 0) {
         setLoginToast({ due_today: d.due_today || 0, due_3days: d.due_3days || 0, nc_5x: d.nc_5x_count || 0 });
@@ -123,16 +134,34 @@ export default function App() {
     } catch { /* silent */ }
   };
 
-  const handleLogout = () => {
+  const clearSession = useCallback(() => {
     setUser(null);
-    sessionStorage.removeItem('hrt_user');
+    setStats(null);
+    setNotifications([]);
+    setLoginToast(null);
     setActivePage('overview');
     setDrawerUid(null);
+    setFullPageUid(null);
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      const r = await fetch(`${API}/logout`, { method: 'POST' });
+      if (!r.ok) throw new Error();
+      clearSession();
+    } catch {
+      pushNotification('Still signed in', 'Could not reach the server to sign out. Try again.', 'ERROR');
+    }
   };
+
+  useEffect(() => {
+    window.addEventListener(SESSION_ENDED, clearSession);
+    return () => window.removeEventListener(SESSION_ENDED, clearSession);
+  }, [clearSession]);
 
   const ping = useCallback(async () => {
     try {
-      const r = await fetch(`${API}/health`);
+      const r = await apiFetch(`${API}/health`);
       if (r.ok) {
         const d = await r.json();
         setBackendOK(d.status === 'ONLINE');
@@ -144,7 +173,7 @@ export default function App() {
   const loadStats = useCallback(async () => {
     if (!user) return;
     try {
-      const r = await fetch(`${API}/stats?role=${user.role}`);
+      const r = await apiFetch(`${API}/stats?role=${user.role}`);
       if (r.ok) setStats(await r.json());
     } catch { /* silent */ }
   }, [user]);
@@ -159,8 +188,9 @@ export default function App() {
       setLastSync(new Date().toLocaleTimeString());
 
       // 2. Trigger background check for any new Google Sheets changes
-      const res = await fetch(`${API}/refresh`, { method: 'POST' });
-      const data = res.ok ? await res.json() : {};
+      const res = await apiFetch(`${API}/refresh`, { method: 'POST' });
+      if (!res.ok) throw new Error('Refresh failed');
+      const data = await res.json();
       const src = data.source === 'google_sheets' ? 'Google Sheets' : 'database';
       const rec = data.records ? ` — ${data.records.toLocaleString()} records live` : '';
       pushNotification(
@@ -169,7 +199,7 @@ export default function App() {
         'SUCCESS'
       );
     } catch {
-      pushNotification('Sync Notice', 'Refreshed local view; verifying backend connection.', 'INFO');
+      pushNotification('Refresh failed', 'Could not reach the server. The figures shown may be out of date.', 'ERROR');
     } finally {
       setSyncing(false);
     }
@@ -198,7 +228,7 @@ export default function App() {
       if (typeof document !== 'undefined' && document.hidden) return;
 
       try {
-        const r = await fetch(`${API}/sync-status`);
+        const r = await apiFetch(`${API}/sync-status`);
         if (!r.ok) {
           setBackendOK(false);
           return;
@@ -253,6 +283,7 @@ export default function App() {
     setActivePage('patient-profile');
   };
 
+  if (restoring) return null;
   if (!user) return <LoginPage onLogin={handleLogin} />;
 
   const renderPage = () => {
@@ -331,6 +362,13 @@ export default function App() {
           className="flex-1 overflow-y-auto p-4 sm:p-5 lg:p-7"
           style={{ background: 'var(--ccmc-bg)' }}
         >
+          {loadFailed && (
+            <div role="alert" className="mb-4 px-4 py-3 rounded-lg text-sm font-semibold flex items-center justify-between gap-3"
+              style={{ background: 'var(--ccmc-pill-critical-bg)', color: 'var(--ccmc-pill-critical-text)' }}>
+              <span>Some information could not be loaded. Lists and figures may be incomplete. Check your connection and refresh.</span>
+              <button onClick={() => setLoadFailed(false)} aria-label="Dismiss warning"><X className="w-4 h-4" /></button>
+            </div>
+          )}
           {renderPage()}
         </main>
       </div>

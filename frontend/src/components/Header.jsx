@@ -17,7 +17,6 @@ export default function Header({ user, backendOK, lastSync, syncing, onRefresh, 
     setUploadMsg(null);
     const form = new FormData();
     form.append('file', file);
-    form.append('role', user.role);
     try {
       const r = await fetch('/api/upload-excel', { method: 'POST', body: form });
       const d = await r.json();

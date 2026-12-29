@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart2, TrendingUp, Users, AlertTriangle, RefreshCw, Activity, ShieldAlert } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -107,7 +108,7 @@ export default function ExecutiveAnalytics({ user }) {
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/executive-analytics?role=${user.role}`)
+    apiFetch(`${API}/executive-analytics?role=${user.role}`)
       .then(r => r.json())
       .then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));

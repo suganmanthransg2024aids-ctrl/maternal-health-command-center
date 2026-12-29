@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, AlertTriangle, AlertCircle, Zap, Phone, RefreshCw, PhoneOff, Users } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -39,7 +40,7 @@ export default function AlertsCenter({ user }) {
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/alerts?role=${user.role}`)
+    apiFetch(`${API}/alerts?role=${user.role}`)
       .then(r => r.json()).then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));
   };

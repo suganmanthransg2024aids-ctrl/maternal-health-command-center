@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Pencil, RotateCcw } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -83,7 +84,7 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
     setError('');
     const updates = Object.fromEntries(changedKeys.map(k => [k, form[k]]));
     try {
-      const r = await fetch(`${API}/patients/${patient.uid}`, {
+      const r = await apiFetch(`${API}/patients/${patient.uid}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ updates, updated_by: user?.role || '' }),
@@ -102,7 +103,7 @@ export default function EditPatientModal({ patient, user, onClose, onSaved }) {
     setSaving(true);
     setError('');
     try {
-      const r = await fetch(`${API}/patients/${patient.uid}/overrides`, { method: 'DELETE' });
+      const r = await apiFetch(`${API}/patients/${patient.uid}/overrides`, { method: 'DELETE' });
       const d = await r.json();
       if (!r.ok) { setError(d.error || 'Failed to reset'); setSaving(false); return; }
       if (onSaved) onSaved(d.patient);

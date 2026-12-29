@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Baby, RefreshCw, ChevronRight } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -26,7 +27,7 @@ export default function DeliveryTimeline({ user, setActivePage }) {
   const load = () => {
     if (!user) return;
     setLoading(true);
-    fetch(`${API}/delivery-timeline?role=${user.role}`)
+    apiFetch(`${API}/delivery-timeline?role=${user.role}`)
       .then(r => r.json())
       .then(d => {
         setTimeline(d.timeline || []);

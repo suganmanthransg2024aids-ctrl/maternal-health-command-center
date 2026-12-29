@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { HeartCrack, RefreshCw, MapPin, Calendar, Phone } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -76,7 +77,7 @@ export default function AbortionMonitoring({ user, openPatient, refreshTrigger }
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
-    fetch(`${API}/abortions?role=${user.role}`)
+    apiFetch(`${API}/abortions?role=${user.role}`)
       .then(r => r.json())
       .then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));

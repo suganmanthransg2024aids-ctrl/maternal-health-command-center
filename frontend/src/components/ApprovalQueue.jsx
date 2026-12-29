@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, XCircle, Clock, RefreshCw, Users, Phone, CheckCheck, AlertTriangle } from 'lucide-react';
+import { apiFetch, saveJson } from '../api';
+import SaveError from './SaveError';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -45,13 +47,14 @@ export default function ApprovalQueue({ user }) {
   const [activeTab, setActiveTab] = useState('pending');
   const [rejectId, setRejectId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [error,    setError]    = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [a, s] = await Promise.all([
-        fetch(`${API}/approvals`).then(r => r.json()),
-        fetch(`${API}/daily-summary`).then(r => r.json()),
+        apiFetch(`${API}/approvals`).then(r => r.json()),
+        apiFetch(`${API}/daily-summary`).then(r => r.json()),
       ]);
       setData(a);
       setSummary(s);
@@ -60,25 +63,17 @@ export default function ApprovalQueue({ user }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const approve = async (id) => {
-    await fetch(`${API}/approvals/${id}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ approved_by: user.role }),
-    });
-    load();
+  const decide = async (id, action, body = {}) => {
+    setError('');
+    try {
+      await saveJson(`${API}/approvals/${id}/${action}`, body);
+      setRejectId(null);
+      setRejectReason('');
+      load();
+    } catch (e) { setError(e.message); }
   };
-
-  const reject = async (id) => {
-    await fetch(`${API}/approvals/${id}/reject`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rejected_by: user.role, reason: rejectReason }),
-    });
-    setRejectId(null);
-    setRejectReason('');
-    load();
-  };
+  const approve = (id) => decide(id, 'approve');
+  const reject = (id) => decide(id, 'reject', { reason: rejectReason });
 
   const panel  = bright ? '#FFFFFF' : 'var(--ccmc-panel)';
   const border = bright ? '1px solid #E2E8F0' : '1px solid rgba(35,55,84,0.7)';
@@ -168,6 +163,8 @@ export default function ApprovalQueue({ user }) {
           </div>
         </div>
       )}
+
+      <SaveError message={error} />
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-xl" style={{ background: panel, border }}>

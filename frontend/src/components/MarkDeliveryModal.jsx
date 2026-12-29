@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Baby, HeartCrack, CheckCircle2, RotateCcw } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -38,7 +39,7 @@ export default function MarkDeliveryModal({ patient, user, onClose, onSaved }) {
     setSaving(true);
     setError('');
     try {
-      const r = await fetch(`${API}/patients/${patient.uid}/${path}`, {
+      const r = await apiFetch(`${API}/patients/${patient.uid}/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...body, marked_by: user?.role || '' }),

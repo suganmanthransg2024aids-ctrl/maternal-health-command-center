@@ -4,6 +4,8 @@ import {
   Activity, Calendar, AlertTriangle, Heart, Eye, ArrowLeft,
   Clock, CheckCircle, X, Baby, Pencil,
 } from 'lucide-react';
+import { apiFetch, saveJson } from '../api';
+import SaveError from './SaveError';
 import MarkDeliveryModal from './MarkDeliveryModal';
 import EditPatientModal  from './EditPatientModal';
 import { useTheme } from '../ThemeContext';
@@ -32,44 +34,41 @@ function PatientProfile({ uid, onBack, user }) {
   const [callForm, setCallForm] = useState(null);
   const [fuForm,   setFuForm]   = useState(null);
   const [saving,   setSaving]   = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [showDelivery, setShowDelivery] = useState(false);
   const [showEdit,     setShowEdit]     = useState(false);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API}/patients/${uid}`)
+    apiFetch(`${API}/patients/${uid}`)
       .then(r => r.json()).then(d => { setP(d); setLoading(false); })
       .catch(() => setLoading(false));
   }, [uid]);
 
   const refetch = () => {
-    fetch(`${API}/patients/${uid}`)
+    apiFetch(`${API}/patients/${uid}`)
       .then(r => r.json()).then(d => setP(d))
       .catch(() => {});
   };
 
   const saveCall = async () => {
     setSaving(true);
-    await fetch(`${API}/calls/${uid}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...callForm, caller_name: user.name }),
-    });
-    const fresh = await fetch(`${API}/patients/${uid}`).then(r => r.json());
-    setP(fresh);
-    setCallForm(null);
-    setSaving(false);
+    setSaveError('');
+    try {
+      await saveJson(`${API}/calls/${uid}`, callForm);
+      setCallForm(null);
+      refetch();
+    } catch (e) { setSaveError(e.message); } finally { setSaving(false); }
   };
 
   const saveFU = async () => {
     setSaving(true);
-    await fetch(`${API}/followups/${uid}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(fuForm),
-    });
-    const fresh = await fetch(`${API}/patients/${uid}`).then(r => r.json());
-    setP(fresh);
-    setFuForm(null);
-    setSaving(false);
+    setSaveError('');
+    try {
+      await saveJson(`${API}/followups/${uid}`, fuForm);
+      setFuForm(null);
+      refetch();
+    } catch (e) { setSaveError(e.message); } finally { setSaving(false); }
   };
 
   if (loading) return (
@@ -213,7 +212,7 @@ function PatientProfile({ uid, onBack, user }) {
           <div className="flex items-center justify-between px-4 py-3 border-b"
             style={{ borderColor: 'var(--ccmc-border)' }}>
             <span className="text-xs font-bold text-white">Call History ({p.call_history?.length || 0})</span>
-            <button onClick={() => setCallForm({ status: 'Connected', remarks: '', outcome: '', next_followup_date: '' })}
+            <button onClick={() => { setSaveError(''); setCallForm({ status: 'Connected', remarks: '', outcome: '', next_followup_date: '' }); }}
               className="text-[10px] font-bold px-2 py-0.5 rounded"
               style={{ background: 'var(--ccmc-pill-info-bg)', color: 'var(--ccmc-pill-info-text)' }}>
               + Log Call
@@ -243,7 +242,7 @@ function PatientProfile({ uid, onBack, user }) {
           <div className="flex items-center justify-between px-4 py-3 border-b"
             style={{ borderColor: 'var(--ccmc-border)' }}>
             <span className="text-xs font-bold text-white">Follow-Up History ({p.followup_history?.length || 0})</span>
-            <button onClick={() => setFuForm({ status: 'Completed', visit_date: new Date().toISOString().slice(0,10), remarks: '', next_visit_date: '' })}
+            <button onClick={() => { setSaveError(''); setFuForm({ status: 'Completed', visit_date: new Date().toISOString().slice(0,10), remarks: '', next_visit_date: '' }); }}
               className="text-[10px] font-bold px-2 py-0.5 rounded"
               style={{ background: 'var(--ccmc-pill-success-bg)', color: 'var(--ccmc-pill-success-text)' }}>
               + Log Visit
@@ -303,6 +302,7 @@ function PatientProfile({ uid, onBack, user }) {
                   className="w-full mt-1 px-3 py-2 rounded-lg text-sm text-white outline-none"
                   style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)', colorScheme: dark ? 'dark' : 'light' }} />
               </label>
+              <SaveError message={saveError} />
               <button onClick={saveCall} disabled={saving}
                 className="w-full py-2.5 rounded-lg text-sm font-bold text-white mt-2"
                 style={{ background: 'linear-gradient(135deg, #1E40AF, #2563EB)' }}>
@@ -350,6 +350,7 @@ function PatientProfile({ uid, onBack, user }) {
                   className="w-full mt-1 px-3 py-2 rounded-lg text-sm text-white outline-none resize-none"
                   style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)' }} />
               </label>
+              <SaveError message={saveError} />
               <button onClick={saveFU} disabled={saving}
                 className="w-full py-2.5 rounded-lg text-sm font-bold text-white mt-2"
                 style={{ background: 'linear-gradient(135deg, #15803D, #16A34A)' }}>
@@ -391,7 +392,7 @@ export default function PatientExplorer({ user, openPatient, defaultUid, onBack 
 
   // Load available PHCs for this role once
   useEffect(() => {
-    fetch(`${API}/phcs?role=${user.role}`)
+    apiFetch(`${API}/phcs?role=${user.role}`)
       .then(r => r.json()).then(d => setPhcList(d)).catch(() => {});
   }, [user.role]);
 
@@ -401,7 +402,7 @@ export default function PatientExplorer({ user, openPatient, defaultUid, onBack 
       role: user.role, page, per_page: PER_PAGE,
       search, phc: filterPHC, hrt: filterHRT,
     });
-    fetch(`${API}/patients?${params}`)
+    apiFetch(`${API}/patients?${params}`)
       .then(r => r.json())
       .then(d => { setPatients(d.patients || []); setTotal(d.total || 0); setLoading(false); })
       .catch(() => setLoading(false));

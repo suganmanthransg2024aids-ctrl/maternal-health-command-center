@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Baby, Clock, AlertTriangle, Heart, RefreshCw, BarChart2, MapPin } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -161,7 +162,7 @@ export default function DeliveryMonitoring({ user, openPatient }) {
 
   const load = () => {
     setLoading(true);
-    fetch(`${API}/deliveries?role=${user.role}`)
+    apiFetch(`${API}/deliveries?role=${user.role}`)
       .then(r => r.json())
       .then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));

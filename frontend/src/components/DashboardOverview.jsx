@@ -5,6 +5,7 @@ import {
   AlertCircle, RefreshCw, TrendingUp, Baby, ShieldAlert,
   BarChart2, Activity, Bell, ArrowUpRight, Clock,
 } from 'lucide-react';
+import { apiFetch } from '../api';
 import PostdatedEDDModal  from './PostdatedEDDModal';
 import DrillDownModal     from './DrillDownModal';
 import HRTCallPerformance from './HRTCallPerformance';
@@ -170,7 +171,7 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
 
   useEffect(() => {
     if (!isAdmin) return;
-    fetch(`${API}/sync-status`)
+    apiFetch(`${API}/sync-status`)
       .then(r => r.json())
       .then(d => setAutoSync(Boolean(d.auto_enabled)))
       .catch(() => {});
@@ -180,7 +181,7 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
     if (toggling || autoSync === enabled) return;
     setToggling(true);
     try {
-      const r = await fetch(`${API}/sync-auto`, {
+      const r = await apiFetch(`${API}/sync-auto`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled, role: user.role }),
@@ -196,11 +197,11 @@ export default function DashboardOverview({ stats, user, onRefresh, syncing, set
 
   useEffect(() => {
     if (!user) return;
-    fetch(`${API}/alerts?role=${user.role}`)
+    apiFetch(`${API}/alerts?role=${user.role}`)
       .then(r => r.json()).then(d => setAlerts(d.alerts || [])).catch(() => {});
-    fetch(`${API}/phc-analytics?role=${user.role}`)
+    apiFetch(`${API}/phc-analytics?role=${user.role}`)
       .then(r => r.json()).then(d => setPHCData(d.slice(0, 10))).catch(() => {});
-    fetch(`${API}/hrt-call-performance?role=${user.role}`)
+    apiFetch(`${API}/hrt-call-performance?role=${user.role}`)
       .then(r => r.json()).then(d => setHrtCallData(d.hrts || [])).catch(() => {});
   }, [user]);
 

@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Download, Printer, RefreshCw, BarChart2, Phone, AlertTriangle } from 'lucide-react';
+import { apiFetch } from '../api';
+import { csvCell, escapeRecord } from '../exportUtils';
+import SaveError from './SaveError';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -21,14 +24,15 @@ export default function Reports({ user }) {
   const [validation,setValidation]= useState(null);
   const [phcData,   setPHCData]   = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [exportError, setExportError] = useState('');
 
   const load = async () => {
     setLoading(true);
     try {
       const [s, v, p] = await Promise.all([
-        fetch(`${API}/stats?role=${user.role}`).then(r => r.json()),
-        fetch(`${API}/validation`).then(r => r.json()),
-        fetch(`${API}/phc-analytics?role=${user.role}`).then(r => r.json()),
+        apiFetch(`${API}/stats?role=${user.role}`).then(r => r.json()),
+        apiFetch(`${API}/validation`).then(r => r.json()),
+        apiFetch(`${API}/phc-analytics?role=${user.role}`).then(r => r.json()),
       ]);
       setStats(s); setValidation(v); setPHCData(p);
     } catch {}
@@ -38,7 +42,7 @@ export default function Reports({ user }) {
   useEffect(() => { load(); }, [user.role]);
 
   const exportCSV = (filename, rows, headers) => {
-    const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${(r[h] ?? '').toString().replace(/"/g, '""')}"`).join(','))].join('\n');
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => csvCell(r[h])).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -51,15 +55,25 @@ export default function Reports({ user }) {
     exportCSV(`CCMC_PHC_Report_${new Date().toISOString().slice(0,10)}.csv`, phcData, headers);
   };
 
+  const fetchAllPatients = async () => {
+    const d = await apiFetch(`${API}/patients?per_page=20000`).then(r => r.json());
+    if (d.patients.length < d.total) throw new Error('Incomplete patient list');
+    return d.patients;
+  };
+
+  const runExport = async (fn) => {
+    setExportError('');
+    try { await fn(); } catch { setExportError('Report not created. Check your connection and try again.'); }
+  };
+
   const exportPatientsCSV = async () => {
-    const r = await fetch(`${API}/patients?role=${user.role}&per_page=5000`).then(r => r.json());
+    const patients = await fetchAllPatients();
     const headers = ['mother_name','phc_display','hrt_code','hrt_name','cell_no','rch_id','edd','days_to_edd','risk_category','risk_score','high_risk_raw','bp','hb','blood_group','gravida','last_visit_date','next_visit_date','birth_plan','referral','delivery_info'];
-    exportCSV(`CCMC_Patients_${new Date().toISOString().slice(0,10)}.csv`, r.patients || [], headers);
+    exportCSV(`CCMC_Patients_${new Date().toISOString().slice(0,10)}.csv`, patients, headers);
   };
 
   const exportDueSoonCSV = async () => {
-    const r = await fetch(`${API}/patients?role=${user.role}&per_page=2000`).then(r => r.json());
-    const due = (r.patients || []).filter(p => p.days_to_edd !== null && p.days_to_edd >= 0 && p.days_to_edd <= 7);
+    const due = (await fetchAllPatients()).filter(p => !p.is_delivered && !p.is_aborted && p.days_to_edd !== null && p.days_to_edd >= 0 && p.days_to_edd <= 7);
     const headers = ['mother_name','phc_display','hrt_name','cell_no','rch_id','high_risk_raw','edd','days_to_edd','bp','hb'];
     exportCSV(`CCMC_DueSoon_${new Date().toISOString().slice(0,10)}.csv`, due, headers);
   };
@@ -80,7 +94,7 @@ export default function Reports({ user }) {
 
   /* ── HRT Call Performance ── */
   const exportHRTCallCSV = async () => {
-    const r = await fetch(`${API}/hrt-call-performance?role=${user.role}`).then(r => r.json());
+    const r = await apiFetch(`${API}/hrt-call-performance?role=${user.role}`).then(r => r.json());
     const rows = (r.hrts || []).map(h => ({
       ...h,
       phcs: (h.phcs || []).join(' | '),
@@ -92,8 +106,8 @@ export default function Reports({ user }) {
   };
 
   const exportHRTCallPDF = async () => {
-    const r = await fetch(`${API}/hrt-call-performance?role=${user.role}`).then(r => r.json());
-    const hrts = r.hrts || [];
+    const r = await apiFetch(`${API}/hrt-call-performance?role=${user.role}`).then(r => r.json());
+    const hrts = (r.hrts || []).map(escapeRecord);
     const totals = key => hrts.reduce((s, h) => s + (h[key] || 0), 0);
     const rows = hrts.map(h => `
       <tr>
@@ -158,17 +172,15 @@ export default function Reports({ user }) {
 
   /* ── Risk Factors Patients Report ── */
   const exportRiskFactorsCSV = async () => {
-    const r = await fetch(`${API}/patients?role=${user.role}&per_page=5000`).then(r => r.json());
-    const riskPts = (r.patients || []).filter(p => p.high_risk_raw && p.high_risk_raw.trim());
+    const riskPts = (await fetchAllPatients()).filter(p => p.high_risk_raw && p.high_risk_raw.trim());
     const headers = ['mother_name','phc_display','hrt_code','hrt_name','cell_no','rch_id',
       'edd','days_to_edd','risk_score','high_risk_raw','bp','hb','blood_group','gravida'];
     exportCSV(`CCMC_RiskFactors_${new Date().toISOString().slice(0,10)}.csv`, riskPts, headers);
   };
 
   const exportRiskFactorsPDF = async () => {
-    const r = await fetch(`${API}/patients?role=${user.role}&per_page=5000`).then(r => r.json());
-    const riskPts = (r.patients || []).filter(p => p.high_risk_raw && p.high_risk_raw.trim());
-    const rows = riskPts.map((p, i) => {
+    const riskPts = (await fetchAllPatients()).filter(p => p.high_risk_raw && p.high_risk_raw.trim());
+    const rows = riskPts.map(escapeRecord).map((p, i) => {
       const factors = (p.high_risk_raw || '').split(',').map(f => f.trim()).filter(Boolean);
       const badges  = factors.map(f => `<span class="badge">${f}</span>`).join('');
       return `<tr>
@@ -228,6 +240,8 @@ export default function Reports({ user }) {
           Refresh
         </button>
       </div>
+
+      <SaveError message={exportError} />
 
       {/* Export actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -292,7 +306,7 @@ export default function Reports({ user }) {
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">{desc}</p>
               <div className="flex gap-2 mt-3 flex-wrap">
                 {actions.map(({ label, fn }) => (
-                  <button key={label} onClick={fn}
+                  <button key={label} onClick={() => runExport(fn)}
                     className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
                     style={{ background: `${color}15`, color, border: `1px solid ${color}30` }}
                     onMouseEnter={e => e.currentTarget.style.background = `${color}25`}

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Phone, RefreshCw, ChevronDown, ChevronUp, X, AlertTriangle, Calendar, BarChart2 } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -43,7 +44,7 @@ function DrillModal({ hrtCode, hrtName, status, date, role, onClose, bright }) {
     p.set('hrt', hrtCode);
     if (status) p.set('status', status);
     if (date)   p.set('date',   date);
-    fetch(`${API}/calls?${p}`)
+    apiFetch(`${API}/calls?${p}`)
       .then(r => r.json())
       .then(d => { setRows(d.records || []); setLoading(false); })
       .catch(() => setLoading(false));
@@ -258,7 +259,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
     setLoading(true);
     const p = new URLSearchParams({ role: user.role });
     if (date) p.set('date', date);
-    fetch(`${API}/hrt-call-performance?${p}`)
+    apiFetch(`${API}/hrt-call-performance?${p}`)
       .then(r => r.json())
       .then(d => { setData(d.hrts || []); setLoading(false); })
       .catch(() => setLoading(false));
@@ -266,7 +267,7 @@ export default function HRTCallPerformance({ user, defaultDate }) {
 
   const loadWeekly = useCallback(() => {
     setLoading(true);
-    fetch(`${API}/hrt-weekly-performance?role=${user.role}`)
+    apiFetch(`${API}/hrt-weekly-performance?role=${user.role}`)
       .then(r => r.json())
       .then(d => { setWeekly(d); setLoading(false); })
       .catch(() => setLoading(false));

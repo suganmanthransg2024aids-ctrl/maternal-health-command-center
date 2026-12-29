@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PieChart, RefreshCw } from 'lucide-react';
+import { apiFetch } from '../api';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -141,7 +142,7 @@ export default function PHCPieCharts({ user }) {
   useEffect(() => {
     if (!user?.full_access) return;
     setLoading(true);
-    fetch(`${API}/phc-analytics?role=${user.role}`)
+    apiFetch(`${API}/phc-analytics?role=${user.role}`)
       .then(r => r.json())
       .then(d => setData(d))
       .catch(() => {})

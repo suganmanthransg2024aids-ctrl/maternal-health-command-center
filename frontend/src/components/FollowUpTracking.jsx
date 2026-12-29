@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { CalendarCheck, RefreshCw, X, CheckCircle, AlertCircle } from 'lucide-react';
+import { apiFetch, saveJson } from '../api';
+import SaveError from './SaveError';
 import { useTheme } from '../ThemeContext';
 
 const API = '/api';
@@ -31,9 +33,10 @@ export default function FollowUpTracking({ user }) {
   const [phcList,      setPhcList]      = useState([]);
   const [fuModal,  setFuModal]  = useState(null);
   const [saving,   setSaving]   = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
-    fetch(`${API}/phcs?role=${user.role}`)
+    apiFetch(`${API}/phcs?role=${user.role}`)
       .then(r => r.json()).then(d => setPhcList(d)).catch(() => {});
   }, [user.role]);
 
@@ -43,7 +46,7 @@ export default function FollowUpTracking({ user }) {
     if (filterStatus) p.set('status', filterStatus);
     if (filterHRT)    p.set('hrt', filterHRT);
     if (filterPHC)    p.set('phc', filterPHC);
-    fetch(`${API}/followups?${p}`)
+    apiFetch(`${API}/followups?${p}`)
       .then(r => r.json())
       .then(d => {
         setRecords(d.records || []);
@@ -57,13 +60,12 @@ export default function FollowUpTracking({ user }) {
 
   const saveFU = async () => {
     setSaving(true);
-    await fetch(`${API}/followups/${fuModal.uid}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(fuModal),
-    });
-    setFuModal(null);
-    setSaving(false);
-    load();
+    setSaveError('');
+    try {
+      await saveJson(`${API}/followups/${fuModal.uid}`, fuModal);
+      setFuModal(null);
+      load();
+    } catch (e) { setSaveError(e.message); } finally { setSaving(false); }
   };
 
   return (
@@ -194,7 +196,7 @@ export default function FollowUpTracking({ user }) {
                     </td>
                     <td>
                       <button
-                        onClick={() => setFuModal({
+                        onClick={() => { setSaveError(''); setFuModal({
                           uid:              r.uid,
                           mother_name:      r.mother_name,
                           status:           'Completed',
@@ -202,7 +204,7 @@ export default function FollowUpTracking({ user }) {
                           remarks:          '',
                           escalation_status:'',
                           next_visit_date:  '',
-                        })}
+                        }); }}
                         className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold whitespace-nowrap"
                         style={{ background: 'var(--ccmc-pill-info-bg)', color: shade('#A78BFA', dark), border: '1px solid rgba(167,139,250,0.2)' }}>
                         <CalendarCheck className="w-3 h-3" /> Update
@@ -277,6 +279,7 @@ export default function FollowUpTracking({ user }) {
                     style={{ background: 'var(--ccmc-surface)', border: '1px solid var(--ccmc-border)', colorScheme: dark ? 'dark' : 'light' }} />
                 </label>
               </div>
+              <SaveError message={saveError} />
               <div className="flex gap-2 mt-4">
                 <button onClick={() => setFuModal(null)}
                   className="flex-1 py-2.5 rounded-lg text-sm font-semibold text-slate-400"
