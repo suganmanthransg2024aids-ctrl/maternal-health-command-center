@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:24-slim
 
 WORKDIR /app
 
@@ -15,6 +15,11 @@ RUN cd backend && npm ci --omit=dev
 
 # Backend source + runtime data
 COPY backend/ ./backend/
+
+# Runtime files live outside the code, and the app runs without admin rights
+RUN mkdir /data && chown node:node /data
+ENV DATA_DIR=/data NODE_ENV=production
+USER node
 
 # Runtime port (injected by Render/Railway/Fly)
 ENV PORT=8001
