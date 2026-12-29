@@ -3,6 +3,7 @@ import Database from 'better-sqlite3';
 import { DB_PATH, CALLS_FILE, FOLLOWUP_FILE, OVERRIDES_FILE } from './config.js';
 import { loadJson } from './jsonStore.js';
 import { USERS } from './constants.js';
+import { LOCKED_PASSWORD } from './auth.js';
 
 let db = null;
 
@@ -148,10 +149,16 @@ function seedUsers(conn) {
   );
   const tx = conn.transaction(() => {
     for (const [username, u] of Object.entries(USERS)) {
-      ins.run(username, u.password, u.role, u.name, JSON.stringify(u.phcs || []), u.full_access ? 1 : 0);
+      ins.run(username, LOCKED_PASSWORD, u.role, u.name, JSON.stringify(u.phcs || []), u.full_access ? 1 : 0);
     }
   });
   tx();
+  // Passwords from before hashing were readable, so they can no longer be trusted.
+  conn.prepare("UPDATE users SET password=? WHERE password NOT LIKE 'scrypt$%'").run(LOCKED_PASSWORD);
+}
+
+export function setPassword(username, hash) {
+  return getDb().prepare('UPDATE users SET password=? WHERE username=?').run(hash, username).changes > 0;
 }
 
 export function initDb() {
@@ -206,7 +213,7 @@ export function addFollowupEntry(uid, entry, meta = {}) {
 /** All call history as { uid: [entries in chronological order] } — the same
  *  shape the old call_tracking.json store had, so analytics code is unchanged. */
 export function getCallsMap() {
-  const map = {};
+  const map = Object.create(null);
   for (const row of getDb().prepare('SELECT * FROM call_tracking ORDER BY id').all()) {
     (map[row.uid] = map[row.uid] || []).push(rowToEntry(row, CALL_ENTRY_FIELDS));
   }
@@ -214,7 +221,7 @@ export function getCallsMap() {
 }
 
 export function getFollowupsMap() {
-  const map = {};
+  const map = Object.create(null);
   for (const row of getDb().prepare('SELECT * FROM followup_tracking ORDER BY id').all()) {
     (map[row.uid] = map[row.uid] || []).push(rowToEntry(row, FU_ENTRY_FIELDS));
   }
@@ -256,7 +263,7 @@ export function loadSheetSnapshot() {
 // ── Website edits (patient overrides) ──────────────────────────────────────
 
 export function getOverridesMap() {
-  const map = {};
+  const map = Object.create(null);
   for (const row of getDb().prepare('SELECT uid, data FROM patient_overrides').all()) {
     try { map[row.uid] = JSON.parse(row.data); } catch { /* skip corrupt row */ }
   }
@@ -356,11 +363,6 @@ function rowToUser(row) {
 
 export function getUser(username) {
   const row = getDb().prepare('SELECT * FROM users WHERE username=?').get(String(username).toUpperCase());
-  return row ? rowToUser(row) : null;
-}
-
-export function getUserByRole(role) {
-  const row = getDb().prepare('SELECT * FROM users WHERE role=?').get(String(role).toUpperCase());
   return row ? rowToUser(row) : null;
 }
 

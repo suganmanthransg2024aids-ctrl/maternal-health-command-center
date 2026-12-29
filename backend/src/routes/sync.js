@@ -6,9 +6,13 @@ import { EXCEL_PATH, EXCEL_URL, AUTO_SYNC_INTERVAL, CLOUD_SYNC_INTERVAL } from '
 import { cache, syncState, loadExcel, loadExcelAsync, downloadExcel, replaceFile, ensureFreshest, processWebhookUpdate } from '../excelLoader.js';
 import { setSettingValue, addWebhookLog, getWebhookLogs } from '../store.js';
 import { asyncRoute } from '../helpers.js';
+import { requireOfficer, safeEqual } from '../auth.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024, files: 1, fields: 5 },
+});
 
 router.post('/refresh', (req, res) => {
   if (syncState.syncing) {
@@ -45,11 +49,7 @@ router.post('/refresh', (req, res) => {
   });
 });
 
-router.post('/upload-excel', upload.single('file'), async (req, res) => {
-  const role = req.body.role || '';
-  if (!['CHO', 'DMCHO'].includes(role)) {
-    return res.status(403).json({ error: 'Only CHO or DMCHO can upload data' });
-  }
+router.post('/upload-excel', requireOfficer, upload.single('file'), asyncRoute(async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file provided' });
   }
@@ -104,16 +104,13 @@ router.post('/upload-excel', upload.single('file'), async (req, res) => {
     ts: cache.ts,
     message: `Data updated — ${records.toLocaleString()} mother records loaded from ${sheetCount} PHC sheets`,
   });
-});
+}));
 
 /** Switch between automatic (every 60s) and manual-only spreadsheet sync.
  *  Admin only. The choice is stored in the DB so it survives restarts. */
-router.post('/sync-auto', asyncRoute(async (req, res) => {
+router.post('/sync-auto', requireOfficer, asyncRoute(async (req, res) => {
   const b = req.body || {};
-  const role = String(b.role || '').toUpperCase();
-  if (!['CHO', 'DMCHO'].includes(role)) {
-    return res.status(403).json({ error: 'Only CHO or DMCHO can change the sync mode' });
-  }
+  const { role } = req.user;
   if (typeof b.enabled !== 'boolean') {
     return res.status(400).json({ error: '"enabled" must be true or false' });
   }
@@ -133,20 +130,21 @@ router.get('/sync-status', (req, res) => {
     interval_sec: EXCEL_URL ? CLOUD_SYNC_INTERVAL : AUTO_SYNC_INTERVAL,
     records: cache.records ? cache.records.length : 0,
     excel_modified: syncState.lastMtime,
-    // Which source this instance is actually pulling from — surfaced so a
-    // wrong EXCEL_URL on a deployment is visible without server-log access.
-    excel_url: EXCEL_URL || null,
     using_stored_sheet: Boolean(syncState.usingStoredSheet),
   });
 });
 
 /** Webhook endpoint for Google Sheets Apps Script */
-router.post('/webhook/sheets', asyncRoute(async (req, res) => {
+export const webhookRouter = Router();
+
+webhookRouter.post('/webhook/sheets', asyncRoute(async (req, res) => {
   const { secret, sheetName, headers, rowData } = req.body || {};
   
-  // Use a simple environment variable for the webhook secret, or fallback to a default if not set
-  const expectedSecret = process.env.WEBHOOK_SECRET || 'ccmc-secret-webhook-key-2024';
-  if (secret !== expectedSecret) {
+  const expectedSecret = process.env.WEBHOOK_SECRET;
+  if (!expectedSecret) {
+    return res.status(503).json({ error: 'Webhook is not configured' });
+  }
+  if (!safeEqual(secret, expectedSecret)) {
     addWebhookLog({ sheetName, action: 'unauthorized', status: 401, error: 'Invalid webhook secret' });
     return res.status(401).json({ error: 'Unauthorized webhook request' });
   }
@@ -180,7 +178,7 @@ router.post('/webhook/sheets', asyncRoute(async (req, res) => {
 }));
 
 /** Inspect recent Google Sheets webhook activity (admin / debugging). */
-router.get('/webhook/logs', asyncRoute(async (req, res) => {
+router.get('/webhook/logs', requireOfficer, asyncRoute(async (req, res) => {
   const logs = await getWebhookLogs(req.query.limit);
   res.json({ count: logs.length, logs });
 }));

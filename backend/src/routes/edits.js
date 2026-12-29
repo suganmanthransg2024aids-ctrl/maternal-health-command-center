@@ -5,15 +5,11 @@ import {
   getOverridesMap, putOverride, removeOverride, stableKey,
 } from '../store.js';
 import { parseDate } from '../parseUtils.js';
-import { filterByRole, groupBy, asyncRoute } from '../helpers.js';
+import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
 
 const router = Router();
 
 const nowIso = () => new Date().toISOString();
-
-function findPatient(uid) {
-  return getData().find((r) => r.uid === uid);
-}
 
 /**
  * Load the existing override entry for a patient (stable key first, legacy
@@ -36,9 +32,9 @@ router.patch('/patients/:uid', asyncRoute(async (req, res) => {
   const { uid } = req.params;
   const body = req.body || {};
   const updates = body.updates || {};
-  const updatedBy = String(body.updated_by || '').trim();
+  const updatedBy = req.user.username;
 
-  if (!findPatient(uid)) return res.status(404).json({ error: 'Patient not found' });
+  if (!findPatientFor(req.user, uid)) return res.status(404).json({ error: 'Patient not found' });
 
   const clean = {};
   const rejected = [];
@@ -57,7 +53,7 @@ router.patch('/patients/:uid', asyncRoute(async (req, res) => {
     }
   }
 
-  const rec = findPatient(uid);
+  const rec = findPatientFor(req.user, uid);
   const entry = entryFor(rec, uid);
   entry.fields = { ...(entry.fields || {}), ...clean };
   entry.updated_by = updatedBy || entry.updated_by || '';
@@ -65,19 +61,19 @@ router.patch('/patients/:uid', asyncRoute(async (req, res) => {
   await saveEntry(rec, uid, entry);
 
   console.log(`[EDIT] ${updatedBy || '?'} updated ${uid}: ${Object.keys(clean).join(', ')}`);
-  res.json({ success: true, rejected, patient: findPatient(uid) });
+  res.json({ success: true, rejected, patient: findPatientFor(req.user, uid) });
 }));
 
 /** Assign (or un-assign) a mother to delivery. Delivered mothers flow into dashboard stats + PN monitoring. */
 router.post('/patients/:uid/delivery', asyncRoute(async (req, res) => {
   const { uid } = req.params;
   const b = req.body || {};
-  if (!findPatient(uid)) return res.status(404).json({ error: 'Patient not found' });
+  if (!findPatientFor(req.user, uid)) return res.status(404).json({ error: 'Patient not found' });
 
   const delivered = b.delivered === undefined ? true : Boolean(b.delivered);
-  const markedBy = String(b.marked_by || '').trim();
+  const markedBy = req.user.username;
 
-  const rec = findPatient(uid);
+  const rec = findPatientFor(req.user, uid);
   const entry = entryFor(rec, uid);
 
   if (delivered) {
@@ -108,19 +104,19 @@ router.post('/patients/:uid/delivery', asyncRoute(async (req, res) => {
   await saveEntry(rec, uid, entry);
 
   console.log(`[DELIVERY] ${markedBy || '?'} marked ${uid} delivered=${delivered}`);
-  res.json({ success: true, patient: findPatient(uid) });
+  res.json({ success: true, patient: findPatientFor(req.user, uid) });
 }));
 
 /** Assign (or un-assign) abortion status. Aborted mothers leave AN/due lists and show on the Abortions page. */
 router.post('/patients/:uid/abortion', asyncRoute(async (req, res) => {
   const { uid } = req.params;
   const b = req.body || {};
-  if (!findPatient(uid)) return res.status(404).json({ error: 'Patient not found' });
+  if (!findPatientFor(req.user, uid)) return res.status(404).json({ error: 'Patient not found' });
 
   const aborted = b.aborted === undefined ? true : Boolean(b.aborted);
-  const markedBy = String(b.marked_by || '').trim();
+  const markedBy = req.user.username;
 
-  const rec = findPatient(uid);
+  const rec = findPatientFor(req.user, uid);
   const entry = entryFor(rec, uid);
 
   if (aborted) {
@@ -148,14 +144,14 @@ router.post('/patients/:uid/abortion', asyncRoute(async (req, res) => {
     delete entry.abortion;
     if (Object.keys(entry).length === 0) {
       await removeOverride(stableKey(rec), uid);
-      return res.json({ success: true, patient: findPatient(uid) });
+      return res.json({ success: true, patient: findPatientFor(req.user, uid) });
     }
   }
 
   await saveEntry(rec, uid, entry);
 
   console.log(`[ABORTION] ${markedBy || '?'} marked ${uid} aborted=${aborted}`);
-  res.json({ success: true, patient: findPatient(uid) });
+  res.json({ success: true, patient: findPatientFor(req.user, uid) });
 }));
 
 /** Abortions grouped by PHC, role-scoped — feeds the sidebar Abortions page. */
@@ -216,9 +212,10 @@ router.get('/abortions', (req, res) => {
 /** Remove all app overrides for a patient — reverts to spreadsheet values. */
 router.delete('/patients/:uid/overrides', asyncRoute(async (req, res) => {
   const { uid } = req.params;
-  const rec = findPatient(uid);
-  const removed = await removeOverride(...(rec ? [stableKey(rec), uid] : [uid]));
-  res.json({ success: true, removed, patient: findPatient(uid) });
+  const rec = findPatientFor(req.user, uid);
+  if (!rec) return res.status(404).json({ error: 'Patient not found' });
+  const removed = await removeOverride(stableKey(rec), uid);
+  res.json({ success: true, removed, patient: findPatientFor(req.user, uid) });
 }));
 
 export default router;

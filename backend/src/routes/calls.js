@@ -3,16 +3,10 @@ import { getData } from '../excelLoader.js';
 import {
   getCallsMap, getFollowupsMap, addCall, addFollowup, stableKey, histFor,
 } from '../store.js';
-import { filterByRole, groupBy, asyncRoute } from '../helpers.js';
+import { filterByRole, findPatientFor, groupBy, asyncRoute } from '../helpers.js';
 import { DEO_PERFORMANCE, deoCallsFor } from '../constants.js';
 
 const router = Router();
-
-/** Durable write key for a mother: stable RCH key when she's in the sheet. */
-function keyForUid(uid) {
-  const rec = getData().find((r) => r.uid === uid);
-  return rec ? stableKey(rec) : uid;
-}
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 function nowDateStr() {
@@ -71,28 +65,30 @@ router.get('/calls', (req, res) => {
 });
 
 router.post('/calls/:uid', asyncRoute(async (req, res) => {
-  const { uid } = req.params;
+  const rec = findPatientFor(req.user, req.params.uid);
+  if (!rec) return res.status(404).json({ error: 'Patient not found' });
   const body = req.body || {};
   const now = new Date();
   const entry = {
     date: body.date || nowDateStr(),
     time: body.time || nowTimeStr(),
     status: body.status || 'Connected',
-    caller_name: body.caller_name || '',
+    caller_name: req.user.name,
     remarks: body.remarks || '',
     outcome: body.outcome || '',
     next_followup_date: body.next_followup_date || '',
     next_followup_time: body.next_followup_time || '',
     recorded_at: now.toISOString(),
   };
-  const total = await addCall(keyForUid(uid), entry);
+  const total = await addCall(stableKey(rec), entry);
   res.json({ success: true, entry, total_calls: total });
 }));
 
 router.get('/calls/:uid/history', (req, res) => {
   const calls = getCallsMap();
-  const rec = getData().find((r) => r.uid === req.params.uid);
-  res.json(rec ? histFor(calls, rec) : (calls[req.params.uid] || []));
+  const rec = findPatientFor(req.user, req.params.uid);
+  if (!rec) return res.status(404).json({ error: 'Patient not found' });
+  res.json(histFor(calls, rec));
 });
 
 // ── Follow-Up Tracking ─────────────────────────────────────────────────────
@@ -139,7 +135,8 @@ router.get('/followups', (req, res) => {
 });
 
 router.post('/followups/:uid', asyncRoute(async (req, res) => {
-  const { uid } = req.params;
+  const rec = findPatientFor(req.user, req.params.uid);
+  if (!rec) return res.status(404).json({ error: 'Patient not found' });
   const body = req.body || {};
   const now = new Date();
   const entry = {
@@ -150,7 +147,7 @@ router.post('/followups/:uid', asyncRoute(async (req, res) => {
     next_visit_date: body.next_visit_date || '',
     recorded_at: now.toISOString(),
   };
-  await addFollowup(keyForUid(uid), entry);
+  await addFollowup(stableKey(rec), entry);
   res.json({ success: true, entry });
 }));
 

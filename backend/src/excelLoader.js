@@ -771,7 +771,7 @@ export async function processWebhookUpdate(sheetName, headers, rowData) {
     newRecord.uid = cache.records[existingIdx].uid;
     cache.records[existingIdx] = newRecord;
     action = 'update';
-    console.log(`[WEBHOOK] Updated existing record: ${newRecord.uid} (${newRecord.mother_name})`);
+    console.log(`[WEBHOOK] Updated existing record: ${newRecord.uid}`);
   } else {
     // Collision-free UID for webhook-inserted records (never `${phcKey}_0`).
     const hash = crypto
@@ -784,7 +784,7 @@ export async function processWebhookUpdate(sheetName, headers, rowData) {
       : `${newRecord.phc_key}_wh_${hash}`;
     cache.records.push(newRecord);
     action = 'insert';
-    console.log(`[WEBHOOK] Inserted new record: ${newRecord.uid} (${newRecord.mother_name})`);
+    console.log(`[WEBHOOK] Inserted new record: ${newRecord.uid}`);
   }
 
   cache.ts = new Date().toISOString();

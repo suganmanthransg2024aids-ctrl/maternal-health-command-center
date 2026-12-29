@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { getData } from '../excelLoader.js';
 import {
   stableKey, addCallLog, callLogsToday, callLogsForMother,
   addStatusUpdate, approvalsList, setApproval, dailySummaryRows,
 } from '../store.js';
-import { getDataForRole, asyncRoute } from '../helpers.js';
+import { findPatientFor, getDataForRole, asyncRoute } from '../helpers.js';
+import { requireOfficer } from '../auth.js';
 import { parseDate } from '../parseUtils.js';
 
 const router = Router();
@@ -21,18 +21,18 @@ function nowParts() {
 router.post('/calls/log', asyncRoute(async (req, res) => {
   const b = req.body || {};
   const motherId = String(b.mother_id || '').trim();
-  const hrtUser = String(b.hrt_user || '').trim();
+  const hrtUser = req.user.role;
   const outcome = String(b.outcome || '').trim();
   const notes = String(b.notes || '').trim();
-  if (!(motherId && hrtUser && outcome)) {
-    return res.status(400).json({ error: 'mother_id, hrt_user and outcome are required' });
+  if (!(motherId && outcome)) {
+    return res.status(400).json({ error: 'mother_id and outcome are required' });
   }
 
-  const df = getData();
-  const row = df.find((r) => r.uid === motherId);
-  const motherName = row ? String(row.mother_name || '') : '';
-  const phc = row ? String(row.phc_key || '') : '';
-  const motherKey = row ? stableKey(row) : motherId;
+  const row = findPatientFor(req.user, motherId);
+  if (!row) return res.status(404).json({ error: 'Patient not found' });
+  const motherName = String(row.mother_name || '');
+  const phc = String(row.phc_key || '');
+  const motherKey = stableKey(row);
 
   const { dateStr, isoSeconds } = nowParts();
   const id = await addCallLog({
@@ -50,9 +50,10 @@ router.get('/calls/today', asyncRoute(async (req, res) => {
 }));
 
 router.get('/calls/history/:uid', asyncRoute(async (req, res) => {
-  const uid = req.params.uid;
-  const row = getData().find((r) => r.uid === uid);
-  const rows = await callLogsForMother(row ? stableKey(row) : uid, uid);
+  const { uid } = req.params;
+  const row = findPatientFor(req.user, uid);
+  if (!row) return res.status(404).json({ error: 'Patient not found' });
+  const rows = await callLogsForMother(stableKey(row), uid);
   res.json(rows);
 }));
 
@@ -123,18 +124,18 @@ router.get('/tasks/today', asyncRoute(async (req, res) => {
 router.post('/status/update', asyncRoute(async (req, res) => {
   const b = req.body || {};
   const motherId = String(b.mother_id || '').trim();
-  const hrtUser = String(b.hrt_user || '').trim();
+  const hrtUser = req.user.role;
   const newStatus = String(b.new_status || '').trim();
   const notes = String(b.notes || '').trim();
-  if (!(motherId && hrtUser && newStatus)) {
-    return res.status(400).json({ error: 'mother_id, hrt_user and new_status required' });
+  if (!(motherId && newStatus)) {
+    return res.status(400).json({ error: 'mother_id and new_status required' });
   }
 
-  const df = getData();
-  const row = df.find((r) => r.uid === motherId);
-  const motherName = row ? String(row.mother_name || '') : '';
-  const phc = row ? String(row.phc_key || '') : '';
-  const motherKey = row ? stableKey(row) : motherId;
+  const row = findPatientFor(req.user, motherId);
+  if (!row) return res.status(404).json({ error: 'Patient not found' });
+  const motherName = String(row.mother_name || '');
+  const phc = String(row.phc_key || '');
+  const motherKey = stableKey(row);
 
   const { isoSeconds } = nowParts();
   const id = await addStatusUpdate({
@@ -144,21 +145,20 @@ router.post('/status/update', asyncRoute(async (req, res) => {
   res.json({ success: true, id });
 }));
 
-router.get('/approvals', asyncRoute(async (req, res) => {
+router.get('/approvals', requireOfficer, asyncRoute(async (req, res) => {
   res.json(await approvalsList());
 }));
 
-router.post('/approvals/:aid/approve', asyncRoute(async (req, res) => {
-  const b = req.body || {};
-  const approvedBy = String(b.approved_by || 'CHO').trim();
+router.post('/approvals/:aid(\\d+)/approve', requireOfficer, asyncRoute(async (req, res) => {
+  const approvedBy = req.user.username;
   const { isoSeconds } = nowParts();
   await setApproval(req.params.aid, true, approvedBy, isoSeconds);
   res.json({ success: true });
 }));
 
-router.post('/approvals/:aid/reject', asyncRoute(async (req, res) => {
+router.post('/approvals/:aid(\\d+)/reject', requireOfficer, asyncRoute(async (req, res) => {
   const b = req.body || {};
-  const rejectedBy = String(b.rejected_by || 'CHO').trim();
+  const rejectedBy = req.user.username;
   const reason = String(b.reason || '').trim();
   const { isoSeconds } = nowParts();
   await setApproval(req.params.aid, false, rejectedBy, isoSeconds, reason);
@@ -168,7 +168,7 @@ router.post('/approvals/:aid/reject', asyncRoute(async (req, res) => {
 /** Smart AI call prioritisation — returns top mothers to call today, ranked by urgency. */
 router.get('/daily-priority', asyncRoute(async (req, res) => {
   const role = String(req.query.role || '').toUpperCase();
-  const limit = parseInt(req.query.limit || '30', 10);
+  const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 30));
   const today0 = new Date();
   const todayUTC = new Date(Date.UTC(today0.getFullYear(), today0.getMonth(), today0.getDate()));
   const todayStr = `${todayUTC.getUTCFullYear()}-${pad2(todayUTC.getUTCMonth() + 1)}-${pad2(todayUTC.getUTCDate())}`;
@@ -278,7 +278,7 @@ router.get('/daily-priority', asyncRoute(async (req, res) => {
   res.json(top);
 }));
 
-router.get('/daily-summary', asyncRoute(async (req, res) => {
+router.get('/daily-summary', requireOfficer, asyncRoute(async (req, res) => {
   const date = req.query.date || nowParts().dateStr;
   const { rows, pendingCount } = await dailySummaryRows(date);
 

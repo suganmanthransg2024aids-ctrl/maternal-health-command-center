@@ -1,5 +1,5 @@
 import express from 'express';
-import cors from 'cors';
+import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import fs from 'fs';
@@ -7,7 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const logPath = path.join(__dirname, 'crash.log');
+const logPath = path.join(process.env.DATA_DIR || __dirname, 'crash.log');
 
 // Overwrite console.log and console.error to also write to a file
 const origLog = console.log;
@@ -23,9 +23,11 @@ console.error = (...args) => {
 
 process.on('uncaughtException', (err) => {
   console.error('UNCAUGHT EXCEPTION:', err.stack || err);
+  process.exit(1);
 });
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', (reason) => {
   console.error('UNHANDLED REJECTION:', reason);
+  process.exit(1);
 });
 
 import {
@@ -37,17 +39,32 @@ import { backupDb } from './src/activityDb.js';
 
 import healthRouter from './src/routes/health.js';
 import authRouter from './src/routes/auth.js';
-import syncRouter from './src/routes/sync.js';
+import syncRouter, { webhookRouter } from './src/routes/sync.js';
 import patientsRouter from './src/routes/patients.js';
 import editsRouter from './src/routes/edits.js';
 import alertsRouter from './src/routes/alerts.js';
 import callsRouter from './src/routes/calls.js';
 import activityRouter from './src/routes/activity.js';
+import { requireLogin } from './src/auth.js';
 
 const app = express();
 
-app.use(cors({ origin: '*' }));
-app.use(express.json());
+// Number of proxies in front of the app, so limits and logs see the real visitor.
+app.set('trust proxy', parseInt(process.env.TRUST_PROXY || (process.env.RENDER ? '1' : '0'), 10));
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:'],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: null,
+    },
+  },
+}));
+app.use(express.json({ limit: '100kb' }));
 app.use(compression());
 
 app.get('/health', (req, res) => res.status(200).send('OK'));
@@ -69,8 +86,17 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+app.use('/api', (req, res, next) => {
+  if (Object.values(req.query).some((v) => typeof v !== 'string')) {
+    return res.status(400).json({ error: 'Invalid query' });
+  }
+  next();
+});
+
 app.use('/api', healthRouter);
 app.use('/api', authRouter);
+app.use('/api', webhookRouter);
+app.use('/api', requireLogin); // everything below needs a signed-in user
 app.use('/api', syncRouter);
 app.use('/api', patientsRouter);
 app.use('/api', editsRouter);
@@ -88,15 +114,13 @@ app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'Not found' });
   }
-  const full = path.join(FRONTEND_DIST, req.path);
-  if (req.path !== '/' && fs.existsSync(full) && fs.statSync(full).isFile()) {
-    return res.sendFile(full);
-  }
   res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
 });
 
 // Last: surface async route failures as JSON instead of crashing the process.
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : err.status || (err.name === 'MulterError' ? 400 : 500);
+  if (status < 500) return res.status(status).json({ error: status === 413 ? 'Too large' : 'Invalid request' });
   console.error(`[API] ${req.method} ${req.path} failed:`, err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -134,8 +158,7 @@ async function main() {
 
     if (EXCEL_URL) {
       console.log(`Mode  : CLOUD — Google Sheets sync every ${CLOUD_SYNC_INTERVAL}s`);
-      console.log(`URL   : ${EXCEL_URL}`);
-      console.log(`Cache : ${EXCEL_PATH}`);
+        console.log(`Cache : ${EXCEL_PATH}`);
       console.log('Downloading initial data from Google Sheets…');
       await downloadExcel();
     } else {
@@ -161,4 +184,7 @@ async function main() {
   initData().catch(e => console.error("Initial data load failed:", e));
 }
 
-main();
+main().catch((e) => {
+  console.error('Startup failed:', e);
+  process.exit(1);
+});

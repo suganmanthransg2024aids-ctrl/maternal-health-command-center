@@ -1,49 +1,46 @@
 import { Router } from 'express';
-import { PHC_MAP } from '../constants.js';
-import { getUserRecord, getUserByRoleRecord, recordLoginAttempt } from '../store.js';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { getUserRecord, recordLoginAttempt } from '../store.js';
+import { asyncRoute } from '../helpers.js';
+import {
+  SESSION_COOKIE, cookieOptions, createSession, endSession, readToken, requireLogin, verifyPassword,
+} from '../auth.js';
 
 const router = Router();
+const usernameOf = (req) => String(req.body?.username || '').trim().toUpperCase().slice(0, 64);
 
-router.post('/login', (req, res) => {
-  const body = req.body || {};
-  const username = String(body.username || '').trim().toUpperCase();
-  const password = String(body.password || '').trim();
-  const user = getUserRecord(username);
-
-  if (user && user.password === password) {
-    recordLoginAttempt(username, user.role, true);
-    console.log(`[LOGIN] username=${username} role=${user.role} name=${user.name} full_access=${user.full_access} phcs=${user.phcs}`);
-    return res.json({
-      success: true,
-      role: user.role,
-      name: user.name,
-      phcs: user.phcs,
-      full_access: user.full_access,
-      username,
-    });
-  }
-  recordLoginAttempt(username, user ? user.role : '', false);
-  console.log(`[LOGIN FAILED] username=${username}`);
-  res.status(401).json({ success: false, message: 'Invalid credentials' });
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${ipKeyGenerator ? ipKeyGenerator(req.ip) : req.ip}|${usernameOf(req)}`,
+  message: { success: false, message: 'Too many failed attempts. Try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
 
-/** Return identity of the currently specified role (used for session validation). */
-router.get('/me', (req, res) => {
-  const role = String(req.query.role || '').toUpperCase();
-  const user = getUserByRoleRecord(role);
-  if (!user) return res.status(404).json({ error: 'Unknown role' });
-
-  const phcInfo = (user.phcs || []).map((p) => ({
-    phc_key: p,
-    phc_display: (PHC_MAP[p] || {}).phc_display || p,
-  }));
-  res.json({
-    role: user.role,
-    name: user.name,
-    full_access: user.full_access,
-    phcs: phcInfo,
-    hrt_code: user.role,
-  });
+const publicUser = (u) => ({
+  username: u.username, role: u.role, name: u.name, phcs: u.phcs, full_access: u.full_access,
 });
+
+router.post('/login', loginLimiter, asyncRoute(async (req, res) => {
+  const username = usernameOf(req);
+  const user = await getUserRecord(username);
+  const ok = await verifyPassword(String(req.body?.password || ''), user?.password);
+  recordLoginAttempt(username, user?.role || '', ok);
+  if (!ok) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+
+  endSession(readToken(req));
+  res.cookie(SESSION_COOKIE, createSession(publicUser(user)), cookieOptions(req));
+  res.json({ success: true, ...publicUser(user) });
+}));
+
+router.post('/logout', (req, res) => {
+  endSession(readToken(req));
+  res.clearCookie(SESSION_COOKIE, { ...cookieOptions(req), maxAge: undefined });
+  res.json({ success: true });
+});
+
+router.get('/me', requireLogin, (req, res) => res.json(req.user));
 
 export default router;

@@ -43,16 +43,16 @@ export function deoCallsFor(hrtCode, isoDate) {
 
 // ── Auth ───────────────────────────────────────────────────────────────────
 export const USERS = {
-  DMCHO: { password: 'dmcho@2026', role: 'DMCHO', name: 'DMCHO Officer', phcs: [], full_access: true },
-  CHO: { password: 'cho@2026', role: 'CHO', name: 'City Health Officer', phcs: [], full_access: true },
-  HRT1: { password: 'hrt1@2026', role: 'HRT1', name: 'Abarna D', phcs: ['CTM', 'PATTUNOOL', 'NANJUNDAPURAM', 'NEELIKONAMPALAYAM'], full_access: false },
-  HRT2: { password: 'hrt2@2026', role: 'HRT2', name: 'Girija', phcs: ['VVM', 'RATHINAPURI', 'RK BAI', 'TELUNGUPALAYAM', 'SOWRIPALAYAM'], full_access: false },
-  HRT3: { password: 'hrt3@2026', role: 'HRT3', name: 'Nivetha', phcs: ['KK PUDUR', 'KURUCHI', 'SN PALAYAM', 'MM HOME', 'MM', 'MM PHC', 'MPHC'], full_access: false },
-  HRT4: { password: 'hrt4@2026', role: 'HRT4', name: 'Pavithraa M', phcs: ['UPPILIPALAYAM', 'RAMANATHAPURAM', 'SINGANALLUR', 'PODANUR'], full_access: false },
-  HRT5: { password: 'hrt5@2026', role: 'HRT5', name: 'Pavithra', phcs: ['KUNIYAMUTHUR', 'VADAVALLI', 'THONDAMUTHUR', 'JRM', 'KALVEERAMPALAYAM'], full_access: false },
-  HRT6: { password: 'hrt6@2026', role: 'HRT6', name: 'Ishwarya', phcs: ['VILANKURICHI'], full_access: false },
-  HRT7: { password: 'hrt7@2026', role: 'HRT7', name: 'Swetha', phcs: ['GANAPATHY', 'RAJA STREET', 'THUDIYALUR', '49 GOUNDAMPALAYAM', 'MANIYAKARAMPALAYAM'], full_access: false },
-  HRT8: { password: 'hrt8@2026', role: 'HRT8', name: 'Abarna V', phcs: ['GANAPATHY MANAGAR UPHC', 'SELVAPURAM', 'VELLAKINAR', 'PEELAMEDU', 'SLM'], full_access: false },
+  DMCHO: { role: 'DMCHO', name: 'DMCHO Officer', phcs: [], full_access: true },
+  CHO: { role: 'CHO', name: 'City Health Officer', phcs: [], full_access: true },
+  HRT1: { role: 'HRT1', name: 'Abarna D', phcs: ['CTM', 'PATTUNOOL', 'NANJUNDAPURAM', 'NEELIKONAMPALAYAM'], full_access: false },
+  HRT2: { role: 'HRT2', name: 'Girija', phcs: ['VVM', 'RATHINAPURI', 'RK BAI', 'TELUNGUPALAYAM', 'SOWRIPALAYAM'], full_access: false },
+  HRT3: { role: 'HRT3', name: 'Nivetha', phcs: ['KK PUDUR', 'KURUCHI', 'SN PALAYAM', 'MM HOME', 'MM', 'MM PHC', 'MPHC'], full_access: false },
+  HRT4: { role: 'HRT4', name: 'Pavithraa M', phcs: ['UPPILIPALAYAM', 'RAMANATHAPURAM', 'SINGANALLUR', 'PODANUR'], full_access: false },
+  HRT5: { role: 'HRT5', name: 'Pavithra', phcs: ['KUNIYAMUTHUR', 'VADAVALLI', 'THONDAMUTHUR', 'JRM', 'KALVEERAMPALAYAM'], full_access: false },
+  HRT6: { role: 'HRT6', name: 'Ishwarya', phcs: ['VILANKURICHI'], full_access: false },
+  HRT7: { role: 'HRT7', name: 'Swetha', phcs: ['GANAPATHY', 'RAJA STREET', 'THUDIYALUR', '49 GOUNDAMPALAYAM', 'MANIYAKARAMPALAYAM'], full_access: false },
+  HRT8: { role: 'HRT8', name: 'Abarna V', phcs: ['GANAPATHY MANAGAR UPHC', 'SELVAPURAM', 'VELLAKINAR', 'PEELAMEDU', 'SLM'], full_access: false },
 };
 
 // ── PHC → HRT Mapping ──────────────────────────────────────────────────────

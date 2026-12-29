@@ -74,6 +74,14 @@ export function sortedCountBy(records, keyFn) {
   return Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1]));
 }
 
+/**
+ * The patient with this id, or null when she does not exist or belongs to a
+ * centre the user is not assigned to. Both cases must look the same outside.
+ */
+export function findPatientFor(user, uid) {
+  return filterByRole(getData(), user.role).find((r) => r.uid === uid) || null;
+}
+
 /** Wrap an async route handler so a rejection reaches Express error handling. */
 export const asyncRoute = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);

@@ -2,6 +2,7 @@ import fs from 'fs';
 import { loadJson } from './jsonStore.js';
 import { CALLS_FILE, FOLLOWUP_FILE, OVERRIDES_FILE, DB_PATH } from './config.js';
 import { USERS } from './constants.js';
+import { LOCKED_PASSWORD } from './auth.js';
 import {
   getDb, initDb, migrateJsonStores,
   getCallsMap as sqliteCallsMap,
@@ -11,7 +12,7 @@ import {
   getSetting as sqliteGetSetting,
   setSetting as sqliteSetSetting,
   getUser as sqliteGetUser,
-  getUserByRole as sqliteGetUserByRole,
+  setPassword as sqliteSetPassword,
   recordLogin as sqliteRecordLogin,
 } from './activityDb.js';
 
@@ -85,7 +86,9 @@ export function overrideFor(map, record) {
 }
 
 // ── In-memory mirrors (Postgres mode) ──────────────────────────────────────
-const mem = { calls: {}, followups: {}, overrides: {}, users: {} };
+// No prototype: a record id can never collide with a built-in object property.
+const emptyMap = () => Object.create(null);
+const mem = { calls: emptyMap(), followups: emptyMap(), overrides: emptyMap() };
 let pool = null;
 let overridesVer = 0;
 
@@ -239,15 +242,21 @@ function pgRowToUser(r) {
   };
 }
 
-export function getUserRecord(username) {
+export async function getUserRecord(username) {
   const uname = String(username || '').trim().toUpperCase();
-  return usingPostgres ? (mem.users[uname] || null) : sqliteGetUser(uname);
+  if (!usingPostgres) return sqliteGetUser(uname);
+  const q = await pool.query('SELECT * FROM users WHERE username=$1', [uname]);
+  return q.rows.length ? pgRowToUser(q.rows[0]) : null;
 }
 
-export function getUserByRoleRecord(role) {
-  const r = String(role || '').toUpperCase();
-  if (usingPostgres) return Object.values(mem.users).find((u) => u.role === r) || null;
-  return sqliteGetUserByRole(r);
+export async function setUserPassword(username, hash) {
+  if (!usingPostgres) return sqliteSetPassword(username, hash);
+  const q = await pool.query('UPDATE users SET password=$1 WHERE username=$2', [hash, username]);
+  return q.rowCount > 0;
+}
+
+export async function closeStore() {
+  if (pool) await pool.end();
 }
 
 /** Append a login attempt. Fire-and-forget in Postgres mode so the login
@@ -506,10 +515,9 @@ CREATE INDEX IF NOT EXISTS idx_webhook_logs_at ON webhook_logs(at DESC);
 `;
 
 async function loadMirrors() {
-  mem.calls = {};
-  mem.followups = {};
-  mem.overrides = {};
-  mem.users = {};
+  mem.calls = emptyMap();
+  mem.followups = emptyMap();
+  mem.overrides = emptyMap();
   const calls = await pool.query('SELECT mother_key, entry FROM mother_calls ORDER BY id');
   for (const r of calls.rows) {
     if (!mem.calls[r.mother_key]) mem.calls[r.mother_key] = [];
@@ -522,8 +530,6 @@ async function loadMirrors() {
   }
   const ov = await pool.query('SELECT mother_key, data FROM patient_overrides');
   for (const r of ov.rows) mem.overrides[r.mother_key] = r.data;
-  const users = await pool.query('SELECT * FROM users');
-  for (const r of users.rows) mem.users[r.username] = pgRowToUser(r);
 }
 
 /** Seed portal accounts Postgres doesn't have yet; existing rows win, so
@@ -533,9 +539,11 @@ async function seedPgUsers() {
     await pool.query(
       `INSERT INTO users (username, password, role, name, phcs, full_access)
        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (username) DO NOTHING`,
-      [username, u.password, u.role, u.name, JSON.stringify(u.phcs || []), u.full_access ? 1 : 0],
+      [username, LOCKED_PASSWORD, u.role, u.name, JSON.stringify(u.phcs || []), u.full_access ? 1 : 0],
     );
   }
+  // Passwords from before hashing were readable, so they can no longer be trusted.
+  await pool.query("UPDATE users SET password=$1 WHERE password NOT LIKE 'scrypt$%'", [LOCKED_PASSWORD]);
 }
 
 /**
@@ -649,7 +657,10 @@ export async function initStore() {
     try {
       pool = new pg.Pool({
         connectionString: DATABASE_URL,
-        ssl: plainTcp ? undefined : { rejectUnauthorized: false },
+        ssl: plainTcp ? undefined : {
+          rejectUnauthorized: true,
+          ...(process.env.DATABASE_CA_CERT ? { ca: process.env.DATABASE_CA_CERT } : {}),
+        },
         max: 5,
         // Without this a dead/misconfigured host hangs the connect forever,
         // which blocks boot before app.listen and fails the whole deploy.
@@ -675,5 +686,5 @@ export async function initStore() {
   await loadMirrors();
   const nCalls = Object.values(mem.calls).reduce((s, a) => s + a.length, 0);
   const nFu = Object.values(mem.followups).reduce((s, a) => s + a.length, 0);
-  console.log(`[STORE] PostgreSQL ready — ${nCalls} calls, ${nFu} follow-ups, ${Object.keys(mem.overrides).length} overrides, ${Object.keys(mem.users).length} users loaded`);
+  console.log(`[STORE] PostgreSQL ready — ${nCalls} calls, ${nFu} follow-ups, ${Object.keys(mem.overrides).length} overrides loaded`);
 }

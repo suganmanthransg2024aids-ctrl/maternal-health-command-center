@@ -6,6 +6,7 @@ import {
   filterByRole, groupBy, safeInt, safeFloat, todayStr,
 } from '../helpers.js';
 import { parseDate, formatYYYYMM } from '../parseUtils.js';
+import { requireOfficer } from '../auth.js';
 
 const router = Router();
 const between = (v, lo, hi) => v !== null && v !== undefined && v >= lo && v <= hi;
@@ -394,7 +395,7 @@ router.get('/risk-factor-analytics', (req, res) => {
   res.json(result);
 });
 
-router.get('/executive-analytics', (req, res) => {
+router.get('/executive-analytics', requireOfficer, (req, res) => {
   const role = req.query.role || 'DMCHO';
   const records = filterByRole(getData(), role);
   const today = new Date();

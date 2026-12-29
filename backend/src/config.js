@@ -19,12 +19,16 @@ if (fs.existsSync(cfgFile)) {
 }
 
 // Cloud data source: env var wins, then config.json's excel_url
-export const EXCEL_URL = (process.env.EXCEL_URL || cfg.excel_url || '').trim();
+// (an empty EXCEL_URL turns the cloud source off).
+export const EXCEL_URL = (process.env.EXCEL_URL ?? cfg.excel_url ?? '').trim();
 
-const bundledExcel = path.join(BASE_DIR, 'data.xlsx');
+/** Where runtime files live. Override with DATA_DIR to keep them off the code folder. */
+export const DATA_DIR = path.resolve(process.env.DATA_DIR || BASE_DIR);
+
+const bundledExcel = path.join(DATA_DIR, 'data.xlsx');
 let excelPath;
 if (EXCEL_URL) {
-  excelPath = path.join(BASE_DIR, 'ccmc_data_cache.xlsx');
+  excelPath = path.join(DATA_DIR, 'ccmc_data_cache.xlsx');
 } else if (fs.existsSync(bundledExcel)) {
   excelPath = bundledExcel;
 } else {
@@ -38,12 +42,12 @@ if (EXCEL_URL) {
 export const EXCEL_PATH = excelPath;
 
 export const PORT = parseInt(process.env.PORT || cfg.port || 8001, 10);
-export const HOST = cfg.host || '0.0.0.0';
+export const HOST = process.env.HOST || cfg.host || '0.0.0.0';
 
-export const CALLS_FILE = path.join(BASE_DIR, 'call_tracking.json');
-export const FOLLOWUP_FILE = path.join(BASE_DIR, 'followup_data.json');
-export const OVERRIDES_FILE = path.join(BASE_DIR, 'patient_overrides.json');
-export const DB_PATH = path.join(BASE_DIR, 'logs.db');
+export const CALLS_FILE = path.join(DATA_DIR, 'call_tracking.json');
+export const FOLLOWUP_FILE = path.join(DATA_DIR, 'followup_data.json');
+export const OVERRIDES_FILE = path.join(DATA_DIR, 'patient_overrides.json');
+export const DB_PATH = path.join(DATA_DIR, 'logs.db');
 
 export const AUTO_SYNC_INTERVAL = 5; // seconds — local mtime check interval
 
