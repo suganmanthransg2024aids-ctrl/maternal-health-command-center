@@ -61,8 +61,8 @@ export default function LoginPage({ onLogin }) {
           <p className="mt-3 lg:mt-4 text-base xl:text-lg max-w-xl max-lg:[@media(max-height:700px)]:hidden" style={{ color: 'var(--ccmc-text-sec)' }}>
             Follow every mother across the city&rsquo;s health centres, from registration to postnatal care.
           </p>
-          <img src="/images/mother-baby.webp" alt="A smiling mother holding her sleeping baby" width="600" height="400"
-            className="hidden lg:block mt-6 w-full h-auto max-h-[calc(100dvh-24rem)] xl:max-h-[calc(100dvh-21rem)] object-cover object-[50%_72%] rounded-2xl" />
+          <img src="/images/mother-baby.png" alt="Illustration of a mother in a sari holding her baby" width="346" height="349"
+            className="hidden lg:block mt-6 h-[min(26rem,calc(100dvh-24rem))] xl:h-[min(26rem,calc(100dvh-21rem))] w-auto rounded-2xl" />
         </div>
 
         <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-5 w-full max-w-md lg:justify-self-end">
