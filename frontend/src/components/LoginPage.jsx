@@ -53,16 +53,16 @@ export default function LoginPage({ onLogin }) {
       </header>
 
       <div className="flex-1 w-full max-w-[78rem] mx-auto px-5 sm:px-10 py-6 lg:py-8 grid lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_28rem] gap-6 lg:gap-16 xl:gap-24 items-center">
-        <div>
+        <div className="lg:text-center">
           <h1 className="text-[2rem] sm:text-[2.75rem] xl:text-[3.25rem] max-lg:[@media(max-height:700px)]:text-[1.625rem] leading-[1.1] font-semibold"
             style={{ fontFamily: 'var(--font-serif)', letterSpacing: '-0.015em' }}>
             Maternal Health Tracker
           </h1>
-          <p className="mt-3 lg:mt-4 text-base xl:text-lg max-w-xl max-lg:[@media(max-height:700px)]:hidden" style={{ color: 'var(--ccmc-text-sec)' }}>
+          <p className="mt-3 lg:mt-4 text-base xl:text-lg max-w-xl lg:mx-auto max-lg:[@media(max-height:700px)]:hidden" style={{ color: 'var(--ccmc-text-sec)' }}>
             Follow every mother across the city&rsquo;s health centres, from registration to postnatal care.
           </p>
           <img src="/images/mother-baby.png" alt="Illustration of a mother in a sari holding her baby" width="346" height="349"
-            className="hidden lg:block mt-6 h-[min(26rem,calc(100dvh-24rem))] xl:h-[min(26rem,calc(100dvh-21rem))] w-auto rounded-2xl" />
+            className="hidden lg:block mx-auto mt-6 h-[min(26rem,calc(100dvh-24rem))] xl:h-[min(26rem,calc(100dvh-21rem))] w-auto rounded-2xl" />
         </div>
 
         <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-5 w-full max-w-md lg:justify-self-end">
